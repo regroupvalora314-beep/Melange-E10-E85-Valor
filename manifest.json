@@ -1,0 +1,47 @@
+{
+  "background_color": "#ffffff",
+  "description": "Optimiser le mélange E85 E10(SP95 ou SP98) à chaque passage en station et bien plus encore",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "Optimix E85",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "Optimix E85",
+  "start_url": "/",
+  "theme_color": "#35946e",
+  "icons": [
+    {
+      "src": "https://ssl.gstatic.com/docs/doclist/images/drive_favicon_2026_32dp.png",
+      "type": "image/png",
+      "sizes": "32x32",
+      "isSquare": true,
+      "isPng": true,
+      "isWebp": false,
+      "isJpg": false,
+      "width": 32,
+      "is512x512": false,
+      "is256x256": false,
+      "is192x192": false
+    },
+    {
+      "src": "https://drive.google.com/favicon.ico",
+      "type": "image/x-icon",
+      "isSquare": false,
+      "isPng": false,
+      "isWebp": false,
+      "isJpg": false,
+      "width": 0,
+      "is512x512": false,
+      "is256x256": false,
+      "is192x192": false
+    }
+  ],
+  "id": "com.optimix",
+  "lang": "fr",
+  "categories": [
+    "cars",
+    "finance",
+    "travel",
+    "utilities"
+  ]
+}
