@@ -78,9 +78,6 @@
     .ai-gradient-bg {
       background: linear-gradient(135deg, rgba(142, 84, 233, 0.15) 0%, rgba(71, 118, 230, 0.15) 100%);
     }
-    .ai-gradient-border {
-      border-image: linear-gradient(to right, #8e54e9, #4776e6) 1;
-    }
   </style>
 </head>
 <body class="h-full flex justify-center items-center bg-slate-950 p-0 sm:p-4">
@@ -101,9 +98,14 @@
           <p id="header-car-name" class="text-xs text-emerald-400 font-medium">Nissan Note I 1.6 (46L)</p>
         </div>
       </div>
-      <button onclick="switchTab('settings')" class="w-9 h-9 rounded-full bg-slate-800 flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-700 transition">
-        <i class="fa-solid fa-sliders text-sm"></i>
-      </button>
+      <div class="flex items-center space-x-2">
+        <span id="offline-status-badge" class="hidden text-[10px] font-bold px-2 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 items-center gap-1">
+          <i class="fa-solid fa-plane"></i> Hors-ligne
+        </span>
+        <button onclick="switchTab('settings')" class="w-9 h-9 rounded-full bg-slate-800 flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-700 transition" title="Paramètres">
+          <i class="fa-solid fa-sliders text-sm"></i>
+        </button>
+      </div>
     </header>
 
     <!-- App Main Content Area -->
@@ -124,7 +126,7 @@
         <div class="bg-slate-800/90 rounded-2xl p-4 border border-slate-700/70 space-y-4 shadow-md">
           <div class="flex justify-between items-center">
             <label class="text-xs font-semibold uppercase tracking-wider text-slate-400">1. État du Réservoir Actuel</label>
-            <span id="current-fuel-liters" class="text-xs font-bold text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-800/50">10.0 L (22%)</span>
+            <span id="current-fuel-liters" class="text-xs font-bold text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-800/50">10.1 L (22%)</span>
           </div>
 
           <div>
@@ -148,6 +150,12 @@
               <select id="select-current-type" class="w-full bg-slate-900 text-slate-200 text-xs rounded-xl p-2.5 border border-slate-700 focus:outline-none focus:border-emerald-500" onchange="updateMixerCalculations()">
                 <option value="10">SP95-E10 (10% E)</option>
                 <option value="5">SP98 / SP95 (5% E)</option>
+                <option value="20">Mélange E20 (20% E)</option>
+                <option value="25">Mélange E25 (25% E)</option>
+                <option value="30">Mélange E30 (30% E)</option>
+                <option value="35">Mélange E35 (35% E)</option>
+                <option value="40">Mélange E40 (40% E)</option>
+                <option value="45">Mélange E45 (45% E)</option>
                 <option value="50" selected>Mélange E50 (50% E)</option>
                 <option value="70">E85 Hiver (70% E)</option>
                 <option value="85">E85 Été (85% E)</option>
@@ -231,8 +239,8 @@
               <span id="res-total-cost" class="text-base font-extrabold text-white">44.22 €</span>
             </div>
             <div class="flex justify-between items-center text-xs pt-1.5 border-t border-slate-800">
-              <span class="text-slate-300 font-medium flex items-center gap-1">
-                <i class="fa-solid fa-piggy-bank text-emerald-400"></i> Économie vs 100% SP95 :
+              <span class="text-slate-300 font-medium flex items-center gap-1" title="Économie nette à kilométrage égal (surconsommation incluse)">
+                <i class="fa-solid fa-piggy-bank text-emerald-400"></i> Économie nette vs SP95 :
               </span>
               <span id="res-savings-full" class="text-sm font-extrabold text-emerald-400">+19.80 €</span>
             </div>
@@ -240,6 +248,13 @@
               <span>Taux éthanol final exact :</span>
               <span id="res-final-pct" class="font-bold text-amber-300">50.2 %</span>
             </div>
+            <div class="flex justify-between items-center text-[11px] text-slate-400 pt-1 border-t border-slate-800/60">
+              <span class="flex items-center gap-1">
+                <i class="fa-solid fa-gauge-high text-amber-400"></i> Surconsommation estimée :
+              </span>
+              <span id="res-overconsumption" class="font-bold text-amber-300">+12.5 % (7.4 L/100)</span>
+            </div>
+            <p class="text-[9px] text-slate-500 text-right italic">*Économie calculée à distance parcourue égale (surconso incluse).</p>
           </div>
 
           <button onclick="saveCurrentFillToHistory()" class="w-full py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs rounded-xl shadow-lg shadow-emerald-900/30 flex items-center justify-center space-x-2 active:scale-[0.98] transition">
@@ -273,7 +288,6 @@
             <span>Photographier / Importer un Ticket</span>
           </button>
 
-          <!-- Loading state during OCR analysis -->
           <div id="receipt-loading" class="hidden py-3 text-center space-y-2">
             <i class="fa-solid fa-circle-notch fa-spin text-purple-400 text-xl"></i>
             <p class="text-xs text-purple-200">Analyse du ticket par l'IA Gemini Flash...</p>
@@ -293,11 +307,11 @@
             </label>
             <div class="grid grid-cols-2 gap-2">
               <div class="relative">
-                <input type="number" id="pump-e85-liters" placeholder="Litres (ex: 20)" step="0.5" class="w-full bg-slate-900 text-white text-xs rounded-xl p-2.5 pl-3 border border-slate-700 focus:outline-none focus:border-emerald-500" oninput="calculateDirectPump()">
+                <input type="number" id="pump-e85-liters" placeholder="Litres (ex: 20)" step="0.5" min="0" class="w-full bg-slate-900 text-white text-xs rounded-xl p-2.5 pl-3 border border-slate-700 focus:outline-none focus:border-emerald-500" oninput="calculateDirectPump()">
                 <span class="absolute right-3 top-2.5 text-xs text-slate-500">L</span>
               </div>
               <div class="relative">
-                <input type="number" id="pump-e85-euros" placeholder="Euros (ex: 15€)" step="1" class="w-full bg-slate-900 text-white text-xs rounded-xl p-2.5 pl-3 border border-slate-700 focus:outline-none focus:border-emerald-500" oninput="convertEurosToLiters('e85')">
+                <input type="number" id="pump-e85-euros" placeholder="Euros (ex: 15€)" step="1" min="0" class="w-full bg-slate-900 text-white text-xs rounded-xl p-2.5 pl-3 border border-slate-700 focus:outline-none focus:border-emerald-500" oninput="convertEurosToLiters('e85')">
                 <span class="absolute right-3 top-2.5 text-xs text-slate-500">€</span>
               </div>
             </div>
@@ -310,11 +324,11 @@
             </label>
             <div class="grid grid-cols-2 gap-2">
               <div class="relative">
-                <input type="number" id="pump-sp-liters" placeholder="Litres (ex: 15)" step="0.5" class="w-full bg-slate-900 text-white text-xs rounded-xl p-2.5 pl-3 border border-slate-700 focus:outline-none focus:border-emerald-500" oninput="calculateDirectPump()">
+                <input type="number" id="pump-sp-liters" placeholder="Litres (ex: 15)" step="0.5" min="0" class="w-full bg-slate-900 text-white text-xs rounded-xl p-2.5 pl-3 border border-slate-700 focus:outline-none focus:border-emerald-500" oninput="calculateDirectPump()">
                 <span class="absolute right-3 top-2.5 text-xs text-slate-500">L</span>
               </div>
               <div class="relative">
-                <input type="number" id="pump-sp-euros" placeholder="Euros (ex: 25€)" step="1" class="w-full bg-slate-900 text-white text-xs rounded-xl p-2.5 pl-3 border border-slate-700 focus:outline-none focus:border-emerald-500" oninput="convertEurosToLiters('sp')">
+                <input type="number" id="pump-sp-euros" placeholder="Euros (ex: 25€)" step="1" min="0" class="w-full bg-slate-900 text-white text-xs rounded-xl p-2.5 pl-3 border border-slate-700 focus:outline-none focus:border-emerald-500" oninput="convertEurosToLiters('sp')">
                 <span class="absolute right-3 top-2.5 text-xs text-slate-500">€</span>
               </div>
             </div>
@@ -323,7 +337,7 @@
           <div class="pt-3 border-t border-slate-700/60 grid grid-cols-2 gap-3">
             <div>
               <label class="text-[11px] text-slate-400 block mb-1">Reste en cuve avant</label>
-              <input type="number" id="pump-initial-liters" value="5" step="1" class="w-full bg-slate-900 text-white text-xs rounded-xl p-2 border border-slate-700" oninput="calculateDirectPump()">
+              <input type="number" id="pump-initial-liters" value="5" step="1" min="0" class="w-full bg-slate-900 text-white text-xs rounded-xl p-2 border border-slate-700" oninput="calculateDirectPump()">
             </div>
             <div>
               <label class="text-[11px] text-slate-400 block mb-1">Taux éthanol cuve</label>
@@ -356,9 +370,14 @@
               <span id="pump-res-cost" class="font-bold text-white">0.00 €</span>
             </div>
             <div class="flex justify-between border-t border-slate-800 pt-1.5">
-              <span class="text-slate-400">Économie instantanée vs SP95 :</span>
+              <span class="text-slate-400">Économie nette vs SP95 :</span>
               <span id="pump-res-saving" class="font-bold text-emerald-400">0.00 €</span>
             </div>
+            <div class="flex justify-between border-t border-slate-800 pt-1.5 text-[11px]">
+              <span class="text-slate-400">Surconsommation induite par le mix :</span>
+              <span id="pump-res-overconso" class="font-bold text-amber-300">+0.0 %</span>
+            </div>
+            <p class="text-[9px] text-slate-500 text-right italic">*Économie nette tenant compte de la perte d'autonomie.</p>
           </div>
         </div>
 
@@ -377,14 +396,13 @@
           </div>
         </div>
 
-        <!-- Quick AI Suggestion Chips -->
         <div class="space-y-1.5">
           <span class="text-[10px] font-semibold uppercase text-slate-400 block">Questions fréquentes :</span>
           <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
             <button onclick="askQuickAiQuestion('Voyant moteur allumé (code P0171 mélange pauvre) en roulant à E85, que faire ?')" class="shrink-0 bg-slate-800 hover:bg-slate-750 border border-purple-500/30 text-[11px] text-slate-200 px-3 py-1.5 rounded-full transition">
               ⚠️ Voyant Moteur / Code P0171
             </button>
-            <button onclick="askQuickAiQuestion('Quel est le prix moyen actuel du litre de Bioéthanol E85 en France en 2026 ?')" class="shrink-0 bg-slate-800 hover:bg-slate-750 border border-purple-500/30 text-[11px] text-slate-200 px-3 py-1.5 rounded-full transition">
+            <button onclick="askQuickAiQuestion('Quel est le prix moyen actuel du litre de Bioéthanol E85 en France ?')" class="shrink-0 bg-slate-800 hover:bg-slate-750 border border-purple-500/30 text-[11px] text-slate-200 px-3 py-1.5 rounded-full transition">
               ⛽ Prix actuels E85 (Google Search)
             </button>
             <button onclick="askQuickAiQuestion('Conseils démarrage à froid difficile le matin en mélange E50 ou E85 ?')" class="shrink-0 bg-slate-800 hover:bg-slate-750 border border-purple-500/30 text-[11px] text-slate-200 px-3 py-1.5 rounded-full transition">
@@ -396,7 +414,6 @@
           </div>
         </div>
 
-        <!-- Chat History Window -->
         <div id="ai-chat-box" class="bg-slate-800/90 rounded-2xl p-3 border border-slate-700/80 min-h-[260px] max-h-[360px] overflow-y-auto no-scrollbar space-y-3 text-xs">
           <div class="bg-slate-900/90 rounded-xl p-3 border border-purple-500/30 text-slate-200 space-y-1">
             <div class="flex items-center space-x-1.5 text-purple-400 font-bold text-[11px]">
@@ -409,7 +426,6 @@
           </div>
         </div>
 
-        <!-- Chat Input Form -->
         <div class="flex gap-2">
           <input type="text" id="ai-user-input" placeholder="Posez votre question à l'IA..." class="flex-1 bg-slate-800 text-white text-xs rounded-xl p-3 border border-slate-700 focus:outline-none focus:border-purple-500" onkeypress="if(event.key === 'Enter') sendAiChatMessage()">
           <button onclick="sendAiChatMessage()" id="btn-send-ai" class="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white px-4 rounded-xl font-bold text-xs flex items-center justify-center transition">
@@ -428,7 +444,6 @@
           <p class="text-[11px] text-emerald-200/80">Calculé sur l'ensemble des pleins enregistrés</p>
         </div>
 
-        <!-- AI Customized Optimization Report Generator Button -->
         <div class="ai-gradient-bg rounded-2xl p-3 border border-purple-500/30 flex items-center justify-between">
           <div class="flex items-center space-x-2 text-xs">
             <i class="fa-solid fa-chart-pie text-purple-400"></i>
@@ -462,6 +477,209 @@
             <i class="fa-solid fa-receipt text-3xl text-slate-600"></i>
             <p class="text-xs text-slate-400">Aucun plein enregistré pour le moment.</p>
             <p class="text-[11px] text-slate-500">Utilisez le bouton "Enregistrer" sur la recette ou le scanner IA pour ajouter vos pleins.</p>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- TAB 6: DIAGNOSTIC OBD-II (STFT / LTFT / DTC) -->
+      <section id="tab-obd" class="tab-content hidden space-y-4">
+        
+        <div class="bg-gradient-to-r from-sky-900/70 to-indigo-900/70 rounded-2xl p-4 border border-sky-500/40 shadow-lg space-y-2">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+              <i class="fa-brands fa-bluetooth-b text-sky-400 text-xl"></i>
+              <div>
+                <h2 class="text-xs font-bold text-white uppercase tracking-wider">Module OBD-II ELM327</h2>
+                <p id="obd-ecu-info" class="text-[10px] text-sky-200">File d'attente + Auto-reconnexion (BLE / Wi-Fi)</p>
+              </div>
+            </div>
+            <span id="obd-status-badge" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700">Déconnecté</span>
+          </div>
+        </div>
+
+        <!-- Boutons de connexion / simulation -->
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="toggleObdConnection()" id="btn-obd-connect" class="py-3 bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-500 hover:to-blue-500 text-white font-bold text-xs rounded-xl shadow flex items-center justify-center space-x-2 active:scale-[0.98] transition">
+            <i class="fa-brands fa-bluetooth"></i>
+            <span>Connecter BLE</span>
+          </button>
+          <button onclick="toggleObdSimulation()" id="btn-obd-sim" class="py-3 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs rounded-xl shadow flex items-center justify-center space-x-2 active:scale-[0.98] transition">
+            <i class="fa-solid fa-play text-emerald-400"></i>
+            <span>Mode Test / Démo</span>
+          </button>
+        </div>
+
+        <!-- Options de compatibilité (Banque moteur & Codes Défauts DTC) -->
+        <div class="bg-slate-800/90 rounded-2xl p-3 border border-slate-700/70 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div class="flex items-center gap-1.5">
+            <span class="text-slate-400 font-semibold">Banque :</span>
+            <select id="obd-bank-select" class="bg-slate-900 text-white text-[11px] rounded-lg px-2 py-1 border border-slate-700" onchange="updateObdBankPreference()">
+              <option value="1" selected>Banque 1 (0106/0107)</option>
+              <option value="2">Banque 2 (0108/0109)</option>
+            </select>
+          </div>
+          <button onclick="readObdTroubleCodes()" class="bg-amber-600/20 hover:bg-amber-600/35 text-amber-300 border border-amber-500/40 px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition">
+            <i class="fa-solid fa-triangle-exclamation"></i> Lire Codes Défauts (03)
+          </button>
+        </div>
+
+        <!-- Optimisations Android & PIDs Bonus (Température, Régime, Tension) -->
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-slate-800/90 rounded-xl p-2 border border-slate-700/70 text-center">
+            <span class="text-[9px] text-slate-400 uppercase font-bold block"><i class="fa-solid fa-temperature-half text-amber-400"></i> Moteur</span>
+            <span id="obd-coolant-val" class="text-sm font-black text-white">-- °C</span>
+          </div>
+          <div class="bg-slate-800/90 rounded-xl p-2 border border-slate-700/70 text-center">
+            <span class="text-[9px] text-slate-400 uppercase font-bold block"><i class="fa-solid fa-gauge text-sky-400"></i> Régime</span>
+            <span id="obd-rpm-val" class="text-sm font-black text-white">-- tr/m</span>
+          </div>
+          <div class="bg-slate-800/90 rounded-xl p-2 border border-slate-700/70 text-center">
+            <span class="text-[9px] text-slate-400 uppercase font-bold block"><i class="fa-solid fa-car-battery text-emerald-400"></i> Batterie</span>
+            <span id="obd-volt-val" class="text-sm font-black text-white">-- V</span>
+          </div>
+        </div>
+
+        <div class="flex gap-2 text-[11px]">
+          <button onclick="toggleObdSmoothing()" id="btn-obd-smooth" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 px-2.5 py-1.5 rounded-xl font-semibold flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-wave-square"></i> <span>Lissage : OFF</span>
+          </button>
+          <button onclick="toggleObdSoundAlert()" id="btn-obd-sound" class="flex-1 bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/40 px-2.5 py-1.5 rounded-xl font-semibold flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-volume-high"></i> <span>Alerte Son/Vib : ON</span>
+          </button>
+        </div>
+
+        <!-- Connexion Wi-Fi ELM327 (WebSocket / Passerelle TCP) -->
+        <div class="bg-slate-800/90 rounded-2xl p-3 border border-slate-700/70 space-y-2 shadow-md">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-bold text-slate-200 flex items-center gap-1.5">
+              <i class="fa-solid fa-wifi text-sky-400"></i> Connexion ELM327 Wi-Fi
+            </span>
+            <span class="text-[9px] text-slate-400">WebSocket / IP</span>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="obd-wifi-url" value="ws://192.168.0.10:35000" placeholder="ws://192.168.0.10:35000" class="flex-1 bg-slate-900 text-white text-xs rounded-xl px-3 py-2 border border-slate-700 focus:outline-none focus:border-sky-500 font-mono">
+            <button onclick="toggleObdWifiConnection()" id="btn-obd-wifi" class="bg-sky-600 hover:bg-sky-500 text-white px-3.5 py-2 rounded-xl font-bold text-xs flex items-center justify-center space-x-1.5 active:scale-[0.98] transition">
+              <i class="fa-solid fa-wifi"></i>
+              <span>Connecter</span>
+            </button>
+          </div>
+          <p class="text-[9px] text-slate-400 leading-snug">
+            Note : Les navigateurs bloquent le TCP brut. Utilisez un dongle compatible WebSocket ou un pont TCP/WS sur PC/Android (port par défaut 35000).
+          </p>
+        </div>
+
+        <!-- Jauges STFT / LTFT -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-slate-800/90 rounded-2xl p-4 border border-slate-700/70 space-y-2 text-center shadow-md">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">STFT (Court Terme)</span>
+            <p id="obd-stft-val" class="text-3xl font-black text-white">-- <span class="text-sm font-normal text-slate-400">%</span></p>
+            <div class="w-full bg-slate-900 rounded-full h-2.5 overflow-hidden relative border border-slate-700">
+              <div class="absolute left-1/2 top-0 bottom-0 w-0.5 bg-slate-500 z-10"></div>
+              <div id="obd-stft-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%; margin-left: 50%;"></div>
+            </div>
+            <div class="flex justify-between text-[9px] text-slate-500">
+              <span>-25%</span>
+              <span>0%</span>
+              <span>+25%</span>
+            </div>
+          </div>
+
+          <div class="bg-slate-800/90 rounded-2xl p-4 border border-slate-700/70 space-y-2 text-center shadow-md">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">LTFT (Long Terme)</span>
+            <p id="obd-ltft-val" class="text-3xl font-black text-white">-- <span class="text-sm font-normal text-slate-400">%</span></p>
+            <div class="w-full bg-slate-900 rounded-full h-2.5 overflow-hidden relative border border-slate-700">
+              <div class="absolute left-1/2 top-0 bottom-0 w-0.5 bg-slate-500 z-10"></div>
+              <div id="obd-ltft-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%; margin-left: 50%;"></div>
+            </div>
+            <div class="flex justify-between text-[9px] text-slate-500">
+              <span>-25%</span>
+              <span>0%</span>
+              <span>+25%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Graphique Temps Réel STFT, LTFT & Somme (STFT + LTFT) -->
+        <div class="bg-slate-800/90 rounded-2xl p-4 border border-slate-700/70 space-y-2.5 shadow-md">
+          <div class="flex justify-between items-center">
+            <h3 class="text-xs font-bold uppercase text-slate-200 flex items-center gap-1.5">
+              <i class="fa-solid fa-chart-line text-sky-400"></i> Historique Temps Réel (5 min)
+            </h3>
+            <div class="flex items-center gap-1.5">
+              <button onclick="jumpObdToLive()" id="btn-obd-live" class="text-[10px] font-bold text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded border border-emerald-500/40">● En direct</button>
+              <button onclick="resetObdChart()" class="text-[10px] text-slate-400 hover:text-white bg-slate-900 px-2 py-0.5 rounded border border-slate-700">Réinitialiser</button>
+            </div>
+          </div>
+          
+          <div class="flex flex-wrap gap-3 text-[10px] font-semibold">
+            <span class="flex items-center gap-1 text-sky-400"><span class="w-2.5 h-0.5 bg-sky-400 inline-block"></span> STFT</span>
+            <span class="flex items-center gap-1 text-purple-400"><span class="w-2.5 h-0.5 bg-purple-400 inline-block"></span> LTFT</span>
+            <span class="flex items-center gap-1 text-emerald-400"><span class="w-2.5 h-1 bg-emerald-400 inline-block"></span> Somme (STFT+LTFT)</span>
+            <span class="flex items-center gap-1 text-amber-400/80 ml-auto">--- 10%</span>
+            <span class="flex items-center gap-1 text-red-400/80">--- 14%</span>
+          </div>
+
+          <div class="w-full h-44 bg-slate-950 rounded-xl border border-slate-800 p-1 relative overflow-hidden">
+            <canvas id="obd-history-canvas" class="w-full h-full block"></canvas>
+          </div>
+
+          <div class="space-y-1 pt-1">
+            <div class="flex justify-between text-[10px] text-slate-400">
+              <span>Navigation (5 min) :</span>
+              <span id="obd-window-label" class="font-mono text-slate-200">Temps réel</span>
+            </div>
+            <input type="range" id="obd-time-slider" min="0" max="100" value="100" class="w-full" oninput="onObdSliderChange()">
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-700/60">
+            <div class="bg-amber-950/30 border border-amber-500/40 rounded-xl p-2 text-center">
+              <span class="text-[9px] font-bold uppercase text-amber-300 block">Dépassements &gt; 10%</span>
+              <span id="obd-count-10" class="text-lg font-black text-amber-400">0</span>
+            </div>
+            <div class="bg-red-950/30 border border-red-500/40 rounded-xl p-2 text-center">
+              <span class="text-[9px] font-bold uppercase text-red-300 block">Dépassements &gt; 14%</span>
+              <span id="obd-count-14" class="text-lg font-black text-red-400">0</span>
+            </div>
+          </div>
+
+          <div class="flex justify-between items-center pt-1">
+            <span class="text-[10px] font-bold uppercase text-slate-400">Journal des dépassements</span>
+            <button onclick="exportObdLogTxt()" class="text-[10px] font-bold bg-sky-600 hover:bg-sky-500 text-white px-2.5 py-1 rounded-lg flex items-center gap-1 transition">
+              <i class="fa-solid fa-file-arrow-down"></i> Exporter .TXT
+            </button>
+          </div>
+          <div id="obd-exceed-log" class="bg-slate-950 border border-slate-800 rounded-xl p-2 h-20 overflow-y-auto no-scrollbar font-mono text-[10px] text-slate-300 space-y-0.5">
+            <div class="text-slate-500 italic">Aucun dépassement enregistré pour le moment.</div>
+          </div>
+        </div>
+
+        <!-- Analyse automatique de richesse E85 -->
+        <div id="obd-analysis-box" class="bg-slate-800/90 rounded-2xl p-4 border border-slate-700/70 space-y-2 transition-colors duration-300">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+              <i id="obd-analysis-icon" class="fa-solid fa-heart-pulse text-sky-400"></i>
+              <h3 class="text-xs font-bold uppercase text-slate-200">Diagnostic Richesse E85</h3>
+            </div>
+            <span id="obd-trim-alert-pill" class="hidden text-[10px] font-black uppercase px-2 py-0.5 rounded-full">OK</span>
+          </div>
+          <p id="obd-analysis-text" class="text-xs text-slate-300 leading-relaxed">
+            Connectez votre dongle ELM327 (contact mis ou moteur tournant) pour surveiller la correction de carburant en temps réel.
+          </p>
+          <p class="text-[10px] text-slate-500 pt-1 border-t border-slate-700/50 flex justify-between items-center">
+            <span>Somme totale (STFT + LTFT) :</span>
+            <b id="obd-total-trim" class="text-xs text-slate-200">-- %</b>
+          </p>
+        </div>
+
+        <!-- Console de Logs OBD-II -->
+        <div class="bg-slate-950 rounded-2xl p-3 border border-slate-800 space-y-1.5">
+          <div class="flex justify-between items-center text-[10px] text-slate-400 uppercase font-bold">
+            <span>Journal des commandes AT / PID</span>
+            <button onclick="document.getElementById('obd-log-console').innerHTML = ''" class="hover:text-white">Effacer</button>
+          </div>
+          <div id="obd-log-console" class="font-mono text-[10px] text-emerald-400/90 h-24 overflow-y-auto no-scrollbar space-y-0.5 leading-tight">
+            <div>> Module OBD-II prêt. En attente de connexion...</div>
           </div>
         </div>
 
@@ -526,7 +744,7 @@
 
               <optgroup label="Volkswagen / Audi / SEAT / Skoda">
                 <option value="vw_polo">Volkswagen Polo V / VI - 1.0 / 1.2 TSI (Réservoir 45L)</option>
-                <option value="vw_golf">Volkswagen Golf VI / VII / VIII - TSI (Réservoir 50L)</option>
+                <option value="vw_golf">Volkswagen Golf VI / VII / VIII TSI (Réservoir 50L)</option>
                 <option value="audi_a3">Audi A3 - 1.4 / 1.8 / 2.0 TFSI (Réservoir 50L)</option>
                 <option value="seat_ibiza">Seat Ibiza IV / V - 1.0 / 1.2 TSI (Réservoir 45L)</option>
                 <option value="skoda_fabia">Skoda Fabia III / IV - 1.0 TSI (Réservoir 45L)</option>
@@ -566,11 +784,11 @@
           <div class="grid grid-cols-2 gap-3 pt-2">
             <div>
               <label class="text-[11px] text-slate-400 block mb-1">Capacité Réservoir (L)</label>
-              <input type="number" id="setting-tank-capacity" value="46" class="w-full bg-slate-900 text-white text-xs rounded-xl p-2.5 border border-slate-700" oninput="saveSettings()">
+              <input type="number" id="setting-tank-capacity" value="46" min="10" max="150" class="w-full bg-slate-900 text-white text-xs rounded-xl p-2.5 border border-slate-700" oninput="saveSettings()">
             </div>
             <div>
               <label class="text-[11px] text-slate-400 block mb-1">Conso Moyenne SP (L/100)</label>
-              <input type="number" id="setting-avg-conso" value="6.6" step="0.1" class="w-full bg-slate-900 text-white text-xs rounded-xl p-2.5 border border-slate-700" oninput="saveSettings()">
+              <input type="number" id="setting-avg-conso" value="6.6" step="0.1" min="1" max="30" class="w-full bg-slate-900 text-white text-xs rounded-xl p-2.5 border border-slate-700" oninput="saveSettings()">
             </div>
           </div>
         </div>
@@ -583,12 +801,12 @@
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="text-[11px] text-emerald-400 font-semibold block mb-1">Prix E85 (€ / Liter)</label>
-              <input type="number" id="setting-price-e85" value="0.82" step="0.01" class="w-full bg-slate-900 text-white font-bold text-sm rounded-xl p-2.5 border border-emerald-500/50" oninput="saveSettings()">
+              <label class="text-[11px] text-emerald-400 font-semibold block mb-1">Prix E85 (€ / Litre)</label>
+              <input type="number" id="setting-price-e85" value="0.82" step="0.001" min="0.1" class="w-full bg-slate-900 text-white font-bold text-sm rounded-xl p-2.5 border border-emerald-500/50" oninput="saveSettings()">
             </div>
             <div>
-              <label class="text-[11px] text-sky-400 font-semibold block mb-1">Prix SP95-E10 (€ / Liter)</label>
-              <input type="number" id="setting-price-sp" value="1.78" step="0.01" class="w-full bg-slate-900 text-white font-bold text-sm rounded-xl p-2.5 border border-sky-500/50" oninput="saveSettings()">
+              <label class="text-[11px] text-sky-400 font-semibold block mb-1">Prix SP95-E10 (€ / Litre)</label>
+              <input type="number" id="setting-price-sp" value="1.78" step="0.001" min="0.1" class="w-full bg-slate-900 text-white font-bold text-sm rounded-xl p-2.5 border border-sky-500/50" oninput="saveSettings()">
             </div>
           </div>
 
@@ -602,7 +820,6 @@
           </div>
         </div>
 
-        <!-- Carte des Stations à Proximité & Géolocalisation -->
         <div class="bg-slate-800/90 rounded-2xl p-4 border border-purple-500/40 space-y-3 shadow-lg">
           <div class="flex items-center justify-between border-b border-slate-700/60 pb-2">
             <div class="flex items-center space-x-2">
@@ -613,8 +830,21 @@
           </div>
 
           <p class="text-[11px] text-slate-300 leading-snug">
-            Trouvez les stations aux alentours pour obtenir les prix officiels du jour et les appliquer directement.
+            Trouvez les stations aux alentours pour comparer et appliquer le prix de l'E85 et du SP95 séparément (2 stations) ou ensemble.
           </p>
+
+          <div class="grid grid-cols-2 gap-2 bg-slate-900/90 p-2.5 rounded-xl border border-slate-700/80 text-[11px]">
+            <div class="border-r border-slate-800 pr-2">
+              <span class="text-[9px] text-emerald-400 uppercase font-bold block"><i class="fa-solid fa-leaf"></i> Station E85</span>
+              <span id="selected-station-e85-name" class="text-slate-200 font-semibold truncate block">Manuelle</span>
+              <span id="selected-station-e85-price" class="text-emerald-400 font-extrabold text-xs">0.820 €/L</span>
+            </div>
+            <div class="pl-1">
+              <span class="text-[9px] text-sky-400 uppercase font-bold block"><i class="fa-solid fa-gas-pump"></i> Station SP95</span>
+              <span id="selected-station-sp-name" class="text-slate-200 font-semibold truncate block">Manuelle</span>
+              <span id="selected-station-sp-price" class="text-sky-400 font-extrabold text-xs">1.780 €/L</span>
+            </div>
+          </div>
 
           <div class="flex gap-2">
             <button onclick="fetchNearbyStationsByGPS()" id="btn-gps-locate" class="flex-1 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs rounded-xl shadow flex items-center justify-center space-x-2 active:scale-[0.98] transition">
@@ -630,13 +860,11 @@
             </button>
           </div>
 
-          <!-- Loading state for station search -->
           <div id="stations-loading" class="hidden py-4 text-center space-y-2">
             <i class="fa-solid fa-circle-notch fa-spin text-purple-400 text-xl"></i>
             <p class="text-xs text-purple-200">Recherche des stations et mise à jour des prix...</p>
           </div>
 
-          <!-- Results Container -->
           <div id="nearby-stations-container" class="space-y-2.5 pt-1 max-h-[320px] overflow-y-auto no-scrollbar">
             <div class="text-center py-3 text-xs text-slate-400 bg-slate-900/50 rounded-xl border border-slate-800">
               Cliquez sur "Autour de moi" ou recherchez une ville pour voir les stations.
@@ -647,20 +875,35 @@
         <div class="bg-slate-800/90 rounded-2xl p-4 border border-slate-700/70 space-y-3 shadow-md">
           <div class="flex items-center space-x-2 border-b border-slate-700/60 pb-2">
             <i class="fa-solid fa-chart-line text-emerald-400"></i>
-            <h2 class="text-xs font-bold uppercase text-slate-200">Estimation Annuelle</h2>
+            <h2 class="text-xs font-bold uppercase text-slate-200">Estimation Annuelle & Sauvegarde</h2>
           </div>
 
           <div>
             <label class="text-xs text-slate-400 block mb-1">Kilométrage annuel parcouru (km)</label>
-            <input type="number" id="setting-annual-km" value="15000" step="1000" class="w-full bg-slate-900 text-white text-xs rounded-xl p-2.5 border border-slate-700" oninput="saveSettings()">
+            <input type="number" id="setting-annual-km" value="15000" step="1000" min="0" class="w-full bg-slate-900 text-white text-xs rounded-xl p-2.5 border border-slate-700" oninput="saveSettings()">
           </div>
 
           <div class="bg-slate-900 p-3 rounded-xl border border-slate-700 space-y-1">
             <div class="flex justify-between text-xs">
-              <span class="text-slate-400">Gain annuel estimé (E50) :</span>
+              <span class="text-slate-400">Gain annuel net estimé :</span>
               <span id="setting-annual-gain" class="font-extrabold text-emerald-400">+580.00 € / an</span>
             </div>
-            <p class="text-[10px] text-slate-500">Prend en compte une surconsommation moyenne de ~15% en mélange E50.</p>
+            <p class="text-[10px] text-slate-500">Intègre automatiquement le taux de surconsommation de votre cible actuelle.</p>
+          </div>
+
+          <div class="pt-2 border-t border-slate-700/60 flex items-center justify-between text-[11px]">
+            <span class="text-emerald-400 flex items-center gap-1.5 font-medium">
+              <i class="fa-solid fa-database"></i> Sauvegarde locale active
+            </span>
+            <div class="flex gap-2">
+              <button onclick="exportAppData()" class="bg-slate-700 hover:bg-slate-600 text-white px-2.5 py-1.5 rounded-lg transition" title="Exporter les données en JSON">
+                <i class="fa-solid fa-download"></i> Exporter
+              </button>
+              <button onclick="document.getElementById('import-data-input').click()" class="bg-slate-700 hover:bg-slate-600 text-white px-2.5 py-1.5 rounded-lg transition" title="Importer une sauvegarde">
+                <i class="fa-solid fa-upload"></i> Importer
+              </button>
+              <input type="file" id="import-data-input" accept=".json" class="hidden" onchange="importAppData(event)">
+            </div>
           </div>
         </div>
 
@@ -691,6 +934,11 @@
         <span class="text-[9px] font-semibold mt-1">Historique</span>
       </button>
 
+      <button onclick="switchTab('obd')" id="nav-btn-obd" class="nav-btn flex flex-col items-center py-1 px-2.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
+        <i class="fa-brands fa-bluetooth-b text-base"></i>
+        <span class="text-[9px] font-semibold mt-1">OBD-II</span>
+      </button>
+
       <button onclick="switchTab('settings')" id="nav-btn-settings" class="nav-btn flex flex-col items-center py-1 px-2.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
         <i class="fa-solid fa-gear text-base"></i>
         <span class="text-[9px] font-semibold mt-1">Réglages</span>
@@ -707,16 +955,15 @@
   </div>
 
   <script>
-    // CAR PRESETS DATABASE (Exhaustive French Vehicle Fleet)
+    // =========================================================================
+    // 1. BASE DE DONNÉES DES VÉHICULES (PARC FRANÇAIS)
+    // =========================================================================
     const CAR_PRESETS = {
-      // Nissan
       'note_e11_1.4': { name: 'Nissan Note I 1.4 (46L)', tank: 46, conso: 6.3 },
       'note_e11_1.6': { name: 'Nissan Note I 1.6 (46L)', tank: 46, conso: 6.6 },
       'note_e12_1.2': { name: 'Nissan Note II 1.2 (41L)', tank: 41, conso: 5.2 },
       'nissan_micra': { name: 'Nissan Micra IV/V (41L)', tank: 41, conso: 5.4 },
       'nissan_qashqai': { name: 'Nissan Qashqai 1.2/1.6 (55L)', tank: 55, conso: 6.5 },
-
-      // Renault
       'renault_twingo2': { name: 'Renault Twingo II 1.2 (40L)', tank: 40, conso: 5.7 },
       'renault_twingo3': { name: 'Renault Twingo III 0.9/1.0 TCe (35L)', tank: 35, conso: 5.2 },
       'renault_clio3': { name: 'Renault Clio III 1.2/1.6 (55L)', tank: 55, conso: 6.5 },
@@ -725,8 +972,6 @@
       'renault_megane3_4': { name: 'Renault Mégane III/IV 1.2/1.3 TCe (60L)', tank: 60, conso: 6.4 },
       'renault_captur': { name: 'Renault Captur I/II 0.9/1.3 TCe (48L)', tank: 48, conso: 6.0 },
       'renault_scenic': { name: 'Renault Scénic III/IV (60L)', tank: 60, conso: 7.2 },
-
-      // Peugeot
       'peugeot_206': { name: 'Peugeot 206 / 206+ 1.1/1.4/1.6 (50L)', tank: 50, conso: 6.5 },
       'peugeot_207': { name: 'Peugeot 207 1.4/1.6 VTi (50L)', tank: 50, conso: 6.6 },
       'peugeot_208_1': { name: 'Peugeot 208 I 1.2 PureTech (50L)', tank: 50, conso: 5.5 },
@@ -735,815 +980,117 @@
       'peugeot_308': { name: 'Peugeot 308 II/III 1.2 PureTech (53L)', tank: 53, conso: 5.8 },
       'peugeot_2008': { name: 'Peugeot 2008 I/II 1.2 PureTech (50L)', tank: 50, conso: 5.6 },
       'peugeot_3008': { name: 'Peugeot 3008 II 1.2 PureTech (53L)', tank: 53, conso: 6.5 },
-
-      // Citroën
       'citroen_c3_1_2': { name: 'Citroën C3 I/II 1.1/1.4/1.6 (50L)', tank: 50, conso: 6.4 },
       'citroen_c3_3': { name: 'Citroën C3 III 1.2 PureTech (45L)', tank: 45, conso: 5.4 },
       'citroen_c4': { name: 'Citroën C4 II/III 1.2 PureTech (50L)', tank: 50, conso: 6.0 },
       'citroen_c3_aircross': { name: 'Citroën C3 Aircross 1.2 (45L)', tank: 45, conso: 5.8 },
       'citroen_berlingo': { name: 'Citroën Berlingo 1.6 / 1.2 (60L)', tank: 60, conso: 7.5 },
-
-      // Dacia
       'dacia_sandero': { name: 'Dacia Sandero I/II/III (50L)', tank: 50, conso: 5.8 },
       'dacia_duster': { name: 'Dacia Duster I/II 1.2/1.3 TCe (50L)', tank: 50, conso: 7.0 },
       'dacia_logan': { name: 'Dacia Logan I/II (50L)', tank: 50, conso: 6.2 },
-
-      // Volkswagen Group
       'vw_polo': { name: 'Volkswagen Polo V/VI 1.0/1.2 TSI (45L)', tank: 45, conso: 5.5 },
       'vw_golf': { name: 'Volkswagen Golf VI/VII/VIII TSI (50L)', tank: 50, conso: 6.0 },
       'audi_a3': { name: 'Audi A3 1.4/1.8/2.0 TFSI (50L)', tank: 50, conso: 6.4 },
       'seat_ibiza': { name: 'Seat Ibiza IV/V 1.0/1.2 TSI (45L)', tank: 45, conso: 5.5 },
       'skoda_fabia': { name: 'Skoda Fabia III/IV 1.0 TSI (45L)', tank: 45, conso: 5.3 },
-
-      // Toyota / Lexus
       'toyota_aygo': { name: 'Toyota Aygo 1.0 VVT-i (35L)', tank: 35, conso: 4.9 },
       'toyota_yaris': { name: 'Toyota Yaris III/IV 1.0/1.33/1.5 (36L)', tank: 36, conso: 4.8 },
       'toyota_corolla': { name: 'Toyota Corolla / Auris 1.8 Hybride (43L)', tank: 43, conso: 4.8 },
-
-      // Ford
       'ford_fiesta': { name: 'Ford Fiesta VI/VII 1.0 EcoBoost (42L)', tank: 42, conso: 5.5 },
       'ford_focus': { name: 'Ford Focus III/IV 1.0 EcoBoost (52L)', tank: 52, conso: 6.0 },
       'ford_kuga': { name: 'Ford Kuga 1.5 EcoBoost / Flexifuel (54L)', tank: 54, conso: 7.5 },
-
-      // Fiat / Alfa
       'fiat_500': { name: 'Fiat 500 0.9/1.2/1.0 Hybrid (35L)', tank: 35, conso: 5.2 },
       'fiat_panda': { name: 'Fiat Panda III 1.2/1.0 Hybrid (37L)', tank: 37, conso: 5.3 },
       'alfa_giulietta': { name: 'Alfa Romeo Giulietta 1.4 TB (60L)', tank: 60, conso: 6.8 },
-
-      // Opel / BMW / Mercedes
       'opel_corsa': { name: 'Opel Corsa D/E/F 1.2/1.4 (44L)', tank: 44, conso: 5.7 },
       'bmw_serie1': { name: 'BMW Série 1 116i/118i (52L)', tank: 52, conso: 6.5 },
       'mercedes_classe_a': { name: 'Mercedes Classe A180/A200 (43L)', tank: 43, conso: 6.2 },
-
-      // Custom
       'custom': { name: 'Véhicule Personnalisé', tank: 46, conso: 6.5 }
     };
 
-    // App Settings State
+    // =========================================================================
+    // 2. ÉTAT GLOBAL DE L'APPLICATION & PERSISTANCE HORS-LIGNE
+    // =========================================================================
+    function getSeasonalE85ByDate() {
+      const month = new Date().getMonth() + 1;
+      if (month === 12 || month === 1 || month === 2) return 68;
+      if (month === 3 || month === 4 || month === 11) return 75;
+      return 85;
+    }
+
     let appSettings = {
       carPreset: 'note_e11_1.6',
       tankCapacity: 46,
       avgConso: 6.6,
       priceE85: 0.82,
       priceSP: 1.78,
-      seasonE85: 85,
-      annualKm: 15000
+      seasonE85: getSeasonalE85ByDate(),
+      annualKm: 15000,
+      stationE85Name: 'Manuelle',
+      stationSPName: 'Manuelle',
+      lastTargetPct: 50,
+      lastCurrentPct: 22
     };
 
     let fillHistory = [];
+    let lastCalculatedRecipe = {
+      litersE85: 0,
+      litersSP: 0,
+      totalCost: 0,
+      netSavings: 0,
+      finalPct: 50,
+      overconsoPct: 0
+    };
+    let toastTimeout = null;
 
     window.onload = function() {
       loadSavedData();
       applySettingsToUI();
       updateMixerCalculations();
+      calculateDirectPump();
       renderHistory();
+      updateOnlineStatus();
+
+      window.addEventListener('online', updateOnlineStatus);
+      window.addEventListener('offline', updateOnlineStatus);
     };
 
-    function switchTab(tabId) {
-      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-      document.querySelectorAll('.nav-btn').forEach(el => {
-        el.classList.remove('text-emerald-400', 'text-purple-400');
-        el.classList.add('text-slate-400');
-      });
-
-      const activeTab = document.getElementById(`tab-${tabId}`);
-      if (activeTab) activeTab.classList.remove('hidden');
-
-      const activeBtn = document.getElementById(`nav-btn-${tabId}`);
-      if (activeBtn) {
-        activeBtn.classList.remove('text-slate-400');
-        if (tabId === 'ai') {
-          activeBtn.classList.add('text-purple-400');
-        } else {
-          activeBtn.classList.add('text-emerald-400');
-        }
-      }
-    }
-
-    function applyCarPreset() {
-      const presetKey = document.getElementById('setting-car-preset').value;
-      const capacityInput = document.getElementById('setting-tank-capacity');
-      const consoInput = document.getElementById('setting-avg-conso');
-
-      const presetData = CAR_PRESETS[presetKey] || CAR_PRESETS['custom'];
-
-      if (presetKey !== 'custom') {
-        capacityInput.value = presetData.tank;
-        consoInput.value = presetData.conso;
-      }
-      
-      document.getElementById('header-car-name').innerText = presetData.name;
-
-      saveSettings();
-    }
-
-    // NEARBY STATIONS & GEOLOCATION FEATURE
-    async function fetchNearbyStationsByGPS() {
-      const loadingEl = document.getElementById('stations-loading');
-      const container = document.getElementById('nearby-stations-container');
-      
-      if (!navigator.geolocation) {
-        showToast("Géolocalisation non supportée par votre navigateur.");
-        return;
-      }
-
-      loadingEl.classList.remove('hidden');
-      container.innerHTML = '';
-
-      navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          const lat = position.coords.latitude;
-          const lon = position.coords.longitude;
-          await queryFuelPriceAPI(`where=distance(geom%2C%20geolocation'${lat}%2C${lon}'%2C%2015km)&limit=8`);
-          loadingEl.classList.add('hidden');
-        },
-        (error) => {
-          console.warn("GPS error or permission denied:", error);
-          loadingEl.classList.add('hidden');
-          showToast("Position GPS inaccessible. Utilisation de la ville par défaut.");
-          searchStationsByCity("Vannes");
-        },
-        { timeout: 8000, enableHighAccuracy: true }
-      );
-    }
-
-    async function searchStationsByCity(overrideCity) {
-      const cityInput = document.getElementById('input-city-search');
-      const city = overrideCity || cityInput?.value.trim();
-      if (!city) {
-        showToast("Veuillez saisir un nom de ville.");
-        return;
-      }
-
-      const loadingEl = document.getElementById('stations-loading');
-      const container = document.getElementById('nearby-stations-container');
-      
-      loadingEl.classList.remove('hidden');
-      container.innerHTML = '';
-
-      const query = `where=search(ville%2C%20"${encodeURIComponent(city)}")&limit=8`;
-      await queryFuelPriceAPI(query);
-      loadingEl.classList.add('hidden');
-    }
-
-    async function queryFuelPriceAPI(queryParams) {
-      const container = document.getElementById('nearby-stations-container');
-      const apiUrl = `https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/prix-des-carburants-en-france-flux-instantane-v2/records?${queryParams}`;
-
-      try {
-        const response = await fetch(apiUrl);
-        if (!response.ok) throw new Error("API response error");
-
-        const data = await response.json();
-        const records = data.results || [];
-
-        if (records.length === 0) {
-          container.innerHTML = `<div class="text-center py-3 text-xs text-slate-400 bg-slate-900/50 rounded-xl">Aucune station trouvée à proximité.</div>`;
-          return;
-        }
-
-        renderStationCards(records);
-      } catch (err) {
-        console.error("Error fetching station prices:", err);
-        renderFallbackStations();
-      }
-    }
-
-    function renderStationCards(records) {
-      const container = document.getElementById('nearby-stations-container');
-      container.innerHTML = '';
-
-      records.forEach(rec => {
-        const name = rec.brand || rec.nom || rec.enseigne || "Station Carburant";
-        const address = `${rec.adresse || ''}, ${rec.ville || ''}`.trim().replace(/^,/, '');
-        
-        let e85Price = null;
-        let spPrice = null;
-
-        let prixArray = rec.prix;
-        if (typeof prixArray === 'string') {
-          try { prixArray = JSON.parse(prixArray); } catch(e){}
-        }
-
-        if (Array.isArray(prixArray)) {
-          prixArray.forEach(p => {
-            const pName = (p['@nom'] || p.nom || '').toUpperCase();
-            const val = parseFloat(p['@valeur'] || p.valeur);
-            if (pName === 'E85') e85Price = val;
-            if (pName === 'E10' || pName === 'SP95') {
-              if (!spPrice || pName === 'E10') spPrice = val;
-            }
-          });
-        }
-
-        if (!e85Price && rec.e85_prix) e85Price = parseFloat(rec.e85_prix);
-        if (!spPrice && rec.e10_prix) spPrice = parseFloat(rec.e10_prix);
-        if (!spPrice && rec.sp95_prix) spPrice = parseFloat(rec.sp95_prix);
-
-        const card = document.createElement('div');
-        card.className = "bg-slate-900/90 p-3 rounded-xl border border-slate-700 space-y-2 text-xs shadow-sm hover:border-purple-500/50 transition";
-        
-        const e85Display = e85Price ? `<b class="text-emerald-400 font-bold">${e85Price.toFixed(3)} €</b>` : `<span class="text-slate-500">N/D</span>`;
-        const spDisplay = spPrice ? `<b class="text-sky-400 font-bold">${spPrice.toFixed(3)} €</b>` : `<span class="text-slate-500">N/D</span>`;
-
-        card.innerHTML = `
-          <div class="flex justify-between items-start">
-            <div>
-              <h3 class="font-bold text-white text-xs">${escapeHtml(name)}</h3>
-              <p class="text-[10px] text-slate-400 truncate max-w-[200px]">${escapeHtml(address)}</p>
-            </div>
-            <span class="text-[9px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700">En direct</span>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2 bg-slate-950 p-2 rounded-lg border border-slate-800/80 text-center">
-            <div>
-              <span class="text-[9px] text-slate-400 uppercase block">E85</span>
-              ${e85Display}
-            </div>
-            <div>
-              <span class="text-[9px] text-slate-400 uppercase block">SP95 / E10</span>
-              ${spDisplay}
-            </div>
-          </div>
-
-          <button onclick="applyStationPrices(${e85Price || 0.82}, ${spPrice || 1.78}, '${escapeHtml(name)}')" class="w-full py-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-[11px] rounded-lg shadow flex items-center justify-center space-x-1.5 transition active:scale-[0.98]">
-            <i class="fa-solid fa-check-circle"></i>
-            <span>Appliquer ces prix</span>
-          </button>
-        `;
-
-        container.appendChild(card);
-      });
-    }
-
-    function renderFallbackStations() {
-      const container = document.getElementById('nearby-stations-container');
-      const mockStations = [
-        { name: "TotalEnergies Relais", address: "Avenue de Geispolsheim, Vannes", e85: 0.819, sp: 1.769 },
-        { name: "E.Leclerc Station", address: "Zone Commerciale Parc Lann, Vannes", e85: 0.799, sp: 1.729 },
-        { name: "Carrefour Station", address: "Route de Nantes, Séné", e85: 0.809, sp: 1.739 }
-      ];
-
-      container.innerHTML = '';
-      mockStations.forEach(st => {
-        const card = document.createElement('div');
-        card.className = "bg-slate-900/90 p-3 rounded-xl border border-slate-700 space-y-2 text-xs shadow-sm hover:border-purple-500/50 transition";
-        card.innerHTML = `
-          <div class="flex justify-between items-start">
-            <div>
-              <h3 class="font-bold text-white text-xs">${st.name}</h3>
-              <p class="text-[10px] text-slate-400 truncate max-w-[200px]">${st.address}</p>
-            </div>
-            <span class="text-[9px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700">Exemple</span>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2 bg-slate-950 p-2 rounded-lg border border-slate-800/80 text-center">
-            <div>
-              <span class="text-[9px] text-slate-400 uppercase block">E85</span>
-              <b class="text-emerald-400 font-bold">${st.e85.toFixed(3)} €</b>
-            </div>
-            <div>
-              <span class="text-[9px] text-slate-400 uppercase block">SP95 / E10</span>
-              <b class="text-sky-400 font-bold">${st.sp.toFixed(3)} €</b>
-            </div>
-          </div>
-
-          <button onclick="applyStationPrices(${st.e85}, ${st.sp}, '${st.name}')" class="w-full py-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-[11px] rounded-lg shadow flex items-center justify-center space-x-1.5 transition active:scale-[0.98]">
-            <i class="fa-solid fa-check-circle"></i>
-            <span>Appliquer ces prix</span>
-          </button>
-        `;
-        container.appendChild(card);
-      });
-    }
-
-    function applyStationPrices(e85Price, spPrice, stationName) {
-      if (e85Price && e85Price > 0) {
-        appSettings.priceE85 = e85Price;
-        document.getElementById('setting-price-e85').value = e85Price.toFixed(3);
-      }
-      if (spPrice && spPrice > 0) {
-        appSettings.priceSP = spPrice;
-        document.getElementById('setting-price-sp').value = spPrice.toFixed(3);
-      }
-
-      saveSettings();
-      calculateDirectPump();
-      showToast(`Prix de ${stationName} appliqués (E85: ${appSettings.priceE85}€, SP: ${appSettings.priceSP}€) !`);
-    }
-
-    function updateMixerCalculations() {
-      const tankCapacity = parseFloat(appSettings.tankCapacity) || 46;
-      const currentPct = parseFloat(document.getElementById('input-current-pct').value) || 0;
-      const currentTypePct = parseFloat(document.getElementById('select-current-type').value) || 10;
-      const fillTarget = document.getElementById('select-fill-target').value;
-      const targetEthPct = parseFloat(document.getElementById('input-target-pct').value) || 50;
-      
-      const seasonE85Pct = parseFloat(appSettings.seasonE85) || 85;
-      const priceE85 = parseFloat(appSettings.priceE85) || 0.82;
-      const priceSP = parseFloat(appSettings.priceSP) || 1.78;
-
-      const currentLiters = (currentPct / 100) * tankCapacity;
-      const currentEthLiters = currentLiters * (currentTypePct / 100);
-
-      let fillVolume = tankCapacity - currentLiters;
-      if (fillTarget === '20') fillVolume = Math.min(20, tankCapacity - currentLiters);
-      if (fillTarget === '30') fillVolume = Math.min(30, tankCapacity - currentLiters);
-
-      if (fillVolume <= 0) fillVolume = 0;
-
-      const finalTotalVolume = currentLiters + fillVolume;
-      const targetTotalEthLiters = finalTotalVolume * (targetEthPct / 100);
-
-      const e85Frac = seasonE85Pct / 100;
-      const spFrac = 0.10;
-
-      let neededEthFromFill = targetTotalEthLiters - currentEthLiters;
-      if (neededEthFromFill < 0) neededEthFromFill = 0;
-
-      let litersE85 = 0;
-      let litersSP = 0;
-
-      if (e85Frac > spFrac && fillVolume > 0) {
-        litersE85 = (neededEthFromFill - (fillVolume * spFrac)) / (e85Frac - spFrac);
-        if (litersE85 < 0) litersE85 = 0;
-        if (litersE85 > fillVolume) litersE85 = fillVolume;
-        litersSP = fillVolume - litersE85;
-      }
-
-      const actualEthAdded = (litersE85 * e85Frac) + (litersSP * spFrac);
-      const actualFinalEthPct = finalTotalVolume > 0 ? ((currentEthLiters + actualEthAdded) / finalTotalVolume) * 100 : currentTypePct;
-
-      const costE85 = litersE85 * priceE85;
-      const costSP = litersSP * priceSP;
-      const totalCost = costE85 + costSP;
-      const costAllSP = fillVolume * priceSP;
-      const savings = costAllSP - totalCost;
-
-      document.getElementById('current-fuel-liters').innerText = `${currentLiters.toFixed(1)} L (${currentPct}%)`;
-      document.getElementById('label-current-pct').innerText = `${currentPct} %`;
-      document.getElementById('label-target-pct').innerText = `E ${targetEthPct}%`;
-      document.getElementById('total-add-liters').innerText = `${fillVolume.toFixed(1)} L`;
-
-      document.getElementById('res-liters-e85').innerHTML = `${litersE85.toFixed(1)} <span class="text-xs font-normal text-slate-400">L</span>`;
-      document.getElementById('res-liters-sp').innerHTML = `${litersSP.toFixed(1)} <span class="text-xs font-normal text-slate-400">L</span>`;
-      document.getElementById('res-cost-e85').innerText = `${costE85.toFixed(2)} €`;
-      document.getElementById('res-cost-sp').innerText = `${costSP.toFixed(2)} €`;
-      
-      document.getElementById('res-total-cost').innerText = `${totalCost.toFixed(2)} €`;
-      document.getElementById('res-savings-full').innerText = savings >= 0 ? `+${savings.toFixed(2)} €` : `${savings.toFixed(2)} €`;
-      document.getElementById('res-final-pct').innerText = `${actualFinalEthPct.toFixed(1)} %`;
-
-      updateSafetyRecommendations(targetEthPct);
-    }
-
-    function updateSafetyRecommendations(targetPct) {
-      const badge = document.getElementById('badge-target-safety');
-      const box = document.getElementById('safety-alert-box');
-      const icon = document.getElementById('safety-alert-icon');
-      const text = document.getElementById('safety-alert-text');
-
-      if (targetPct <= 15) {
-        badge.className = "text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 border border-slate-600";
-        badge.innerText = "100% Essentiel Origine";
-        icon.className = "fa-solid fa-circle-info text-slate-400 mt-0.5";
-        text.innerText = "Carburant standard d'origine. Aucune économie éthanol.";
-      } else if (targetPct <= 55) {
-        badge.className = "text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
-        badge.innerText = "Zone d'Or Optimum Origine";
-        icon.className = "fa-solid fa-circle-check text-emerald-400 mt-0.5";
-        text.innerText = "Recommandé pour véhicules d'origine sans boîtier. Ratio parfait performance / économie sans risque de voyant moteur.";
-      } else if (targetPct <= 70) {
-        badge.className = "text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30";
-        badge.innerText = "Zone Limite Sans Boîtier";
-        icon.className = "fa-solid fa-triangle-exclamation text-amber-400 mt-0.5";
-        text.innerText = "Possible en été sur certains véhicules, mais risque léger de voyant moteur (Mélange trop pauvre) ou démarrages à froid plus lents en hiver.";
+    function updateOnlineStatus() {
+      const badge = document.getElementById('offline-status-badge');
+      if (!badge) return;
+      if (navigator.onLine) {
+        badge.classList.add('hidden');
+        badge.classList.remove('flex');
       } else {
-        badge.className = "text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30";
-        badge.innerText = "Boîtier / Reprog Nécessaire";
-        icon.className = "fa-solid fa-circle-xmark text-rose-400 mt-0.5";
-        text.innerText = "Taux élevé. Nécessite un boîtier de conversion E85 homologué ou reprogrammation de cartographie moteur.";
+        badge.classList.remove('hidden');
+        badge.classList.add('flex');
       }
     }
 
-    function convertEurosToLiters(type) {
-      const priceE85 = parseFloat(appSettings.priceE85) || 0.82;
-      const priceSP = parseFloat(appSettings.priceSP) || 1.78;
-
-      if (type === 'e85') {
-        const euros = parseFloat(document.getElementById('pump-e85-euros').value) || 0;
-        const liters = priceE85 > 0 ? euros / priceE85 : 0;
-        document.getElementById('pump-e85-liters').value = liters ? liters.toFixed(1) : '';
-      } else {
-        const euros = parseFloat(document.getElementById('pump-sp-euros').value) || 0;
-        const liters = priceSP > 0 ? euros / priceSP : 0;
-        document.getElementById('pump-sp-liters').value = liters ? liters.toFixed(1) : '';
-      }
-      calculateDirectPump();
-    }
-
-    function calculateDirectPump() {
-      const priceE85 = parseFloat(appSettings.priceE85) || 0.82;
-      const priceSP = parseFloat(appSettings.priceSP) || 1.78;
-      const seasonE85Pct = parseFloat(appSettings.seasonE85) || 85;
-
-      const litersE85 = parseFloat(document.getElementById('pump-e85-liters').value) || 0;
-      const litersSP = parseFloat(document.getElementById('pump-sp-liters').value) || 0;
-
-      const initialLiters = parseFloat(document.getElementById('pump-initial-liters').value) || 0;
-      const initialPct = parseFloat(document.getElementById('pump-initial-pct').value) || 10;
-
-      document.getElementById('pump-e85-liters-preview').innerText = `${litersE85.toFixed(1)} L (${(litersE85 * priceE85).toFixed(2)} €)`;
-      document.getElementById('pump-sp-liters-preview').innerText = `${litersSP.toFixed(1)} L (${(litersSP * priceSP).toFixed(2)} €)`;
-
-      const totalNewLiters = litersE85 + litersSP;
-      const finalVolume = initialLiters + totalNewLiters;
-
-      if (finalVolume <= 0) {
-        document.getElementById('pump-res-pct').innerText = 'E 0%';
-        document.getElementById('pump-res-vol').innerText = '0.0 L';
-        document.getElementById('pump-res-cost').innerText = '0.00 €';
-        document.getElementById('pump-res-saving').innerText = '0.00 €';
-        return;
-      }
-
-      const initialEthLiters = initialLiters * (initialPct / 100);
-      const addedEthLiters = (litersE85 * (seasonE85Pct / 100)) + (litersSP * 0.10);
-      const totalEthLiters = initialEthLiters + addedEthLiters;
-
-      const finalEthPct = (totalEthLiters / finalVolume) * 100;
-      const totalCostAdded = (litersE85 * priceE85) + (litersSP * priceSP);
-      const costAllSP = totalNewLiters * priceSP;
-      const savings = costAllSP - totalCostAdded;
-
-      document.getElementById('pump-res-pct').innerText = `E ${finalEthPct.toFixed(0)}%`;
-      document.getElementById('pump-res-vol').innerText = `${finalVolume.toFixed(1)} L`;
-      document.getElementById('pump-res-cost').innerText = `${totalCostAdded.toFixed(2)} €`;
-      document.getElementById('pump-res-saving').innerText = savings >= 0 ? `+${savings.toFixed(2)} €` : `${savings.toFixed(2)} €`;
-    }
-
-    // GEMINI VISION API: RECEIPT OCR SCANNER
-    async function handleReceiptUpload(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-
-      const loadingEl = document.getElementById('receipt-loading');
-      const scanBtn = document.getElementById('btn-scan-receipt');
-      loadingEl.classList.remove('hidden');
-      scanBtn.classList.add('hidden');
-
+    function loadSavedData() {
       try {
-        const base64Data = await fileToBase64(file);
-        
-        const systemPrompt = `Tu es un expert comptable et d'extraction OCR de tickets de caisse de stations service françaises (Total, Leclerc, Carrefour, Intermarché, Esso, BP, etc.).
-Analyse l'image du ticket de caisse et extrait précisément les données en JSON valide.`;
-
-        const userPrompt = `Extrais le litrage et le prix de chaque carburant (Bioéthanol E85 et SP95/SP98/E10) figurant sur ce ticket.
-S'il y a un seul type de carburant, indique 0 pour l'autre.
-Retourne obligatoirement un objet JSON strict au format suivant :
-{
-  "stationName": "Nom de la station ou Enseigne",
-  "date": "JJ/MM/AAAA",
-  "e85Liters": nombre_de_litres_e85_ou_0,
-  "e85PricePerLiter": prix_unitaire_e85_ou_0,
-  "spLiters": nombre_de_litres_sp_ou_0,
-  "spPricePerLiter": prix_unitaire_sp_ou_0,
-  "totalAmount": montant_total_euros
-}`;
-
-        const apiKey = "";
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-
-        const payload = {
-          contents: [
-            {
-              role: "user",
-              parts: [
-                { text: userPrompt },
-                {
-                  inlineData: {
-                    mimeType: file.type || "image/jpeg",
-                    data: base64Data.split(',')[1] || base64Data
-                  }
-                }
-              ]
-            }
-          ],
-          systemInstruction: {
-            parts: [{ text: systemPrompt }]
-          },
-          generationConfig: {
-            responseMimeType: "application/json"
-          }
-        };
-
-        const response = await fetchWithRetry(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-
-        const result = await response.json();
-        const jsonText = result.candidates?.[0]?.content?.parts?.[0]?.text;
-
-        if (jsonText) {
-          const parsed = JSON.parse(jsonText);
-          
-          if (parsed.e85Liters > 0) {
-            document.getElementById('pump-e85-liters').value = parsed.e85Liters;
-            if (parsed.e85PricePerLiter > 0) {
-              document.getElementById('setting-price-e85').value = parsed.e85PricePerLiter;
-              appSettings.priceE85 = parsed.e85PricePerLiter;
-            }
-          }
-
-          if (parsed.spLiters > 0) {
-            document.getElementById('pump-sp-liters').value = parsed.spLiters;
-            if (parsed.spPricePerLiter > 0) {
-              document.getElementById('setting-price-sp').value = parsed.spPricePerLiter;
-              appSettings.priceSP = parsed.spPricePerLiter;
-            }
-          }
-
-          calculateDirectPump();
-          saveSettings();
-
-          showToast(`Ticket scanné ! ${parsed.stationName || 'Station'} (${parsed.totalAmount || 0}€)`);
+        const savedSettings = localStorage.getItem('e85_app_settings_v2');
+        if (savedSettings) {
+          appSettings = { ...appSettings, ...JSON.parse(savedSettings) };
         } else {
-          showToast("Lecture incomplète du ticket, veuillez vérifier les champs.");
+          appSettings.seasonE85 = getSeasonalE85ByDate();
         }
-
-      } catch (error) {
-        console.error("Gemini Vision Error:", error);
-        showToast("Erreur lors de l'analyse IA du ticket.");
-      } finally {
-        loadingEl.classList.add('hidden');
-        scanBtn.classList.remove('hidden');
-        event.target.value = '';
-      }
-    }
-
-    // GEMINI AI CHATBOT WITH GOOGLE SEARCH GROUNDING
-    async function sendAiChatMessage() {
-      const inputEl = document.getElementById('ai-user-input');
-      const query = inputEl.value.trim();
-      if (!query) return;
-
-      inputEl.value = '';
-      appendChatMessage('user', query);
-
-      const loadingId = appendChatLoading();
-
-      try {
-        const apiKey = "";
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-
-        const carInfo = document.getElementById('header-car-name').innerText;
-        const systemPrompt = `Tu es un ingénieur mécanicien automobile expert en conversion Bioéthanol E85 et spécialiste des moteurs essence vendus en France.
-Tu donnes des conseils très précis, bienveillants et synthétiques.
-Contexte du véhicule de l'utilisateur : ${carInfo}, Capacité réservoir : ${appSettings.tankCapacity}L, Prix E85 : ${appSettings.priceE85}€/L, Prix SP95 : ${appSettings.priceSP}€/L.
-Formate tes réponses de façon concise et lisible avec des puces ou emojis si pertinent.`;
-
-        const payload = {
-          contents: [{ parts: [{ text: query }] }],
-          tools: [{ "google_search": {} }],
-          systemInstruction: {
-            parts: [{ text: systemPrompt }]
-          }
-        };
-
-        const response = await fetchWithRetry(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-
-        const result = await response.json();
-        const candidate = result.candidates?.[0];
-        const aiText = candidate?.content?.parts?.[0]?.text || "Désolé, je n'ai pas pu générer de réponse.";
-
-        let sources = [];
-        const groundingMetadata = candidate?.groundingMetadata;
-        if (groundingMetadata && groundingMetadata.groundingAttributions) {
-          sources = groundingMetadata.groundingAttributions
-            .map(attr => ({ uri: attr.web?.uri, title: attr.web?.title }))
-            .filter(s => s.uri && s.title);
-        }
-
-        removeChatMessage(loadingId);
-        appendChatMessage('assistant', aiText, sources);
-
-      } catch (err) {
-        console.error("Gemini AI Chat error:", err);
-        removeChatMessage(loadingId);
-        appendChatMessage('assistant', "⚠️ Une erreur est survenue lors de la connexion à l'IA Gemini. Veuillez réessayer.");
-      }
-    }
-
-    function askQuickAiQuestion(questionText) {
-      document.getElementById('ai-user-input').value = questionText;
-      sendAiChatMessage();
-    }
-
-    function appendChatMessage(role, text, sources = []) {
-      const box = document.getElementById('ai-chat-box');
-      const msgDiv = document.createElement('div');
-
-      if (role === 'user') {
-        msgDiv.className = "bg-purple-900/40 border border-purple-500/40 text-slate-100 p-2.5 rounded-xl ml-6 space-y-1";
-        msgDiv.innerHTML = `
-          <div class="font-semibold text-[10px] text-purple-300 flex items-center justify-between">
-            <span>Vous</span>
-            <i class="fa-solid fa-user"></i>
-          </div>
-          <p class="leading-relaxed text-[11px]">${escapeHtml(text)}</p>
-        `;
-      } else {
-        msgDiv.className = "bg-slate-900/90 border border-purple-500/30 text-slate-200 p-3 rounded-xl mr-4 space-y-1.5";
-        
-        let sourcesHtml = '';
-        if (sources && sources.length > 0) {
-          sourcesHtml = `<div class="pt-2 border-t border-slate-800 text-[10px] text-slate-400 space-y-0.5">
-            <span class="font-semibold text-purple-300 block">Sources Web Google :</span>
-            ${sources.slice(0, 3).map(s => `<a href="${s.uri}" target="_blank" class="block text-sky-400 hover:underline truncate">&bull; ${escapeHtml(s.title)}</a>`).join('')}
-          </div>`;
-        }
-
-        const formattedText = text.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
-
-        msgDiv.innerHTML = `
-          <div class="font-bold text-[10px] text-purple-400 flex items-center space-x-1">
-            <i class="fa-solid fa-sparkles"></i>
-            <span>Expert E85 Gemini</span>
-          </div>
-          <div class="leading-relaxed text-[11px]">${formattedText}</div>
-          ${sourcesHtml}
-        `;
-      }
-
-      box.appendChild(msgDiv);
-      box.scrollTop = box.scrollHeight;
-    }
-
-    function appendChatLoading() {
-      const box = document.getElementById('ai-chat-box');
-      const id = 'loading-' + Date.now();
-      const div = document.createElement('div');
-      div.id = id;
-      div.className = "bg-slate-900/80 border border-purple-500/20 text-purple-300 p-3 rounded-xl mr-6 flex items-center space-x-2 text-xs";
-      div.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> <span>Gemini analyse votre demande...</span>`;
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
-      return id;
-    }
-
-    function removeChatMessage(id) {
-      const el = document.getElementById(id);
-      if (el) el.remove();
-    }
-
-    // GEMINI AI CUSTOM SAVINGS & MAINTENANCE REPORT GENERATOR
-    async function generateAiCustomReport() {
-      const modal = document.getElementById('ai-report-modal');
-      const content = document.getElementById('ai-report-content');
-      modal.classList.remove('hidden');
-      content.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-purple-400"></i> Analyse de vos ${fillHistory.length} pleins et génération des recommandations...`;
-
-      try {
-        const apiKey = "";
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-
-        const prompt = `Génère un bilan d'optimisation personnalisé très condensé pour cet utilisateur :
-- Véhicule : ${document.getElementById('header-car-name').innerText}
-- Kilométrage annuel : ${appSettings.annualKm} km
-- Prix E85 : ${appSettings.priceE85}€/L | Prix SP95 : ${appSettings.priceSP}€/L
-- Nombre de pleins enregistrés : ${fillHistory.length}
-
-Donne 3 points clés concis :
-1. Diagnostic de rentabilité actuelle et économie annuelle estimée.
-2. Conseils de conduite et de mélange selon la saison actuelle (E85 été vs hiver).
-3. Rappel d'entretien préventif moteur spécifique pour ce modèle en éthanol (ex: bougies Iridium, vidange 10k-15k km).
-Rédige le bilan en français avec emojis et puces.`;
-
-        const response = await fetchWithRetry(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-        });
-
-        const result = await response.json();
-        const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
-
-        if (text) {
-          content.innerHTML = text.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
-        } else {
-          content.innerText = "Impossible de générer le rapport pour le moment.";
+        const savedHistory = localStorage.getItem('e85_fill_history_v2');
+        if (savedHistory) {
+          fillHistory = JSON.parse(savedHistory);
         }
       } catch (e) {
-        console.error("AI Report Error", e);
-        content.innerText = "Erreur de connexion lors de la création du rapport IA.";
+        console.warn("Erreur lecture sauvegarde locale:", e);
       }
     }
 
-    function saveCurrentFillToHistory() {
-      const totalAdd = parseFloat(document.getElementById('total-add-liters').innerText) || 0;
-      if (totalAdd <= 0) {
-        showToast("Aucun litrage à ajouter.");
-        return;
+    function persistData() {
+      try {
+        localStorage.setItem('e85_app_settings_v2', JSON.stringify(appSettings));
+        localStorage.setItem('e85_fill_history_v2', JSON.stringify(fillHistory));
+      } catch (e) {
+        console.warn("Erreur écriture sauvegarde locale:", e);
       }
-
-      const cost = parseFloat(document.getElementById('res-total-cost').innerText) || 0;
-      const savingsStr = document.getElementById('res-savings-full').innerText.replace('+', '').replace('€', '').trim();
-      const savings = parseFloat(savingsStr) || 0;
-      const targetPct = document.getElementById('label-target-pct').innerText;
-
-      const entry = {
-        id: Date.now(),
-        date: new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }),
-        liters: totalAdd,
-        cost: cost,
-        savings: savings,
-        target: targetPct
-      };
-
-      fillHistory.unshift(entry);
-      saveDataToStorage();
-      renderHistory();
-      showToast("Plein enregistré dans l'historique !");
-    }
-
-    function renderHistory() {
-      const container = document.getElementById('history-list');
-      const emptyState = document.getElementById('history-empty');
-      const totalSavingsEl = document.getElementById('history-total-savings');
-
-      let totalSavings = 0;
-      fillHistory.forEach(item => totalSavings += item.savings);
-      totalSavingsEl.innerText = `${totalSavings.toFixed(2)} €`;
-
-      if (fillHistory.length === 0) {
-        container.innerHTML = '';
-        container.appendChild(emptyState);
-        return;
-      }
-
-      container.innerHTML = '';
-      fillHistory.forEach(item => {
-        const card = document.createElement('div');
-        card.className = "bg-slate-800/90 rounded-2xl p-3 border border-slate-700/70 flex justify-between items-center shadow";
-        card.innerHTML = `
-          <div class="flex items-center space-x-3">
-            <div class="w-9 h-9 rounded-xl bg-emerald-950 text-emerald-400 flex items-center justify-center font-bold text-xs border border-emerald-800/50">
-              ${item.target}
-            </div>
-            <div>
-              <p class="text-xs font-bold text-white">${item.liters.toFixed(1)} Litres &bull; ${item.cost.toFixed(2)} €</p>
-              <p class="text-[10px] text-slate-400">${item.date}</p>
-            </div>
-          </div>
-          <div class="text-right">
-            <span class="text-xs font-black text-emerald-400 block">+${item.savings.toFixed(2)} €</span>
-            <span class="text-[9px] text-slate-500 uppercase">Économisé</span>
-          </div>
-        `;
-        container.appendChild(card);
-      });
-    }
-
-    function clearHistory() {
-      fillHistory = [];
-      saveDataToStorage();
-      renderHistory();
-      showToast("Historique réinitialisé.");
-    }
-
-    function saveSettings() {
-      appSettings.carPreset = document.getElementById('setting-car-preset').value;
-      appSettings.tankCapacity = parseFloat(document.getElementById('setting-tank-capacity').value) || 46;
-      appSettings.avgConso = parseFloat(document.getElementById('setting-avg-conso').value) || 6.5;
-      appSettings.priceE85 = parseFloat(document.getElementById('setting-price-e85').value) || 0.82;
-      appSettings.priceSP = parseFloat(document.getElementById('setting-price-sp').value) || 1.78;
-      appSettings.seasonE85 = parseFloat(document.getElementById('setting-season-e85').value) || 85;
-      appSettings.annualKm = parseFloat(document.getElementById('setting-annual-km').value) || 15000;
-
-      document.querySelectorAll('.tank-cap-label').forEach(el => el.innerText = appSettings.tankCapacity);
-
-      const seasonText = appSettings.seasonE85 === 85 ? "Été (~85% E)" : (appSettings.seasonE85 === 75 ? "Demi-Saison (~75% E)" : "Hiver (~68% E)");
-      document.getElementById('season-badge').innerText = seasonText;
-
-      const consoSP = appSettings.avgConso;
-      const consoE50 = consoSP * 1.15;
-      const costPer100KmSP = (consoSP * appSettings.priceSP);
-      const avgPriceE50 = (0.5 * appSettings.priceE85) + (0.5 * appSettings.priceSP);
-      const costPer100KmE50 = (consoE50 * avgPriceE50);
-
-      const gainPer100Km = costPer100KmSP - costPer100KmE50;
-      const annualGain = (gainPer100Km * (appSettings.annualKm / 100));
-
-      document.getElementById('setting-annual-gain').innerText = `+${annualGain.toFixed(0)} € / an`;
-
-      saveDataToStorage();
-      updateMixerCalculations();
     }
 
     function applySettingsToUI() {
@@ -1554,68 +1101,1463 @@ Rédige le bilan en français avec emojis et puces.`;
       document.getElementById('setting-price-sp').value = appSettings.priceSP;
       document.getElementById('setting-season-e85').value = appSettings.seasonE85;
       document.getElementById('setting-annual-km').value = appSettings.annualKm;
-      
-      applyCarPreset();
+
+      if (appSettings.lastTargetPct !== undefined) {
+        document.getElementById('input-target-pct').value = appSettings.lastTargetPct;
+      }
+      if (appSettings.lastCurrentPct !== undefined) {
+        document.getElementById('input-current-pct').value = appSettings.lastCurrentPct;
+      }
+
+      document.getElementById('selected-station-e85-name').innerText = appSettings.stationE85Name || 'Manuelle';
+      document.getElementById('selected-station-e85-price').innerText = `${Number(appSettings.priceE85).toFixed(3)} €/L`;
+      document.getElementById('selected-station-sp-name').innerText = appSettings.stationSPName || 'Manuelle';
+      document.getElementById('selected-station-sp-price').innerText = `${Number(appSettings.priceSP).toFixed(3)} €/L`;
+
+      const presetData = CAR_PRESETS[appSettings.carPreset] || CAR_PRESETS['custom'];
+      document.getElementById('header-car-name').innerText = `${presetData.name.split('(')[0].trim()} (${appSettings.tankCapacity}L)`;
+      document.querySelectorAll('.tank-cap-label').forEach(el => el.innerText = appSettings.tankCapacity);
+
+      const seasonMap = { '85': 'Été (~85% E)', '75': 'Demi-Saison (~75% E)', '68': 'Hiver (~68% E)' };
+      document.getElementById('season-badge').innerText = seasonMap[String(appSettings.seasonE85)] || 'Été (~85% E)';
     }
 
-    function saveDataToStorage() {
-      try {
-        localStorage.setItem('e85_app_settings', JSON.stringify(appSettings));
-        localStorage.setItem('e85_app_history', JSON.stringify(fillHistory));
-      } catch(e) {
-        console.warn("LocalStorage space error or disabled", e);
+    function saveSettings() {
+      appSettings.carPreset = document.getElementById('setting-car-preset').value;
+      appSettings.tankCapacity = Math.max(10, parseFloat(document.getElementById('setting-tank-capacity').value) || 46);
+      appSettings.avgConso = Math.max(1, parseFloat(document.getElementById('setting-avg-conso').value) || 6.6);
+      appSettings.priceE85 = Math.max(0.1, parseFloat(document.getElementById('setting-price-e85').value) || 0.82);
+      appSettings.priceSP = Math.max(0.1, parseFloat(document.getElementById('setting-price-sp').value) || 1.78);
+      appSettings.seasonE85 = parseFloat(document.getElementById('setting-season-e85').value) || 85;
+      appSettings.annualKm = Math.max(0, parseFloat(document.getElementById('setting-annual-km').value) || 15000);
+
+      applySettingsToUI();
+      updateMixerCalculations();
+      calculateDirectPump();
+      persistData();
+    }
+
+    function applyCarPreset() {
+      const presetKey = document.getElementById('setting-car-preset').value;
+      const preset = CAR_PRESETS[presetKey];
+      if (preset && presetKey !== 'custom') {
+        document.getElementById('setting-tank-capacity').value = preset.tank;
+        document.getElementById('setting-avg-conso').value = preset.conso;
+      }
+      saveSettings();
+      showToast(`Profil ${preset ? preset.name : 'personnalisé'} appliqué`);
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      const targetTab = document.getElementById('tab-' + tabId);
+      if (targetTab) targetTab.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('text-emerald-400', 'text-purple-400', 'text-sky-400');
+        btn.classList.add('text-slate-400');
+      });
+
+      const activeBtn = document.getElementById('nav-btn-' + tabId);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-slate-400');
+        if (tabId === 'ai') activeBtn.classList.add('text-purple-400');
+        else if (tabId === 'obd') {
+          activeBtn.classList.add('text-sky-400');
+          requestAnimationFrame(drawObdHistoryChart);
+        }
+        else activeBtn.classList.add('text-emerald-400');
       }
     }
 
-    function loadSavedData() {
-      try {
-        const savedSettings = localStorage.getItem('e85_app_settings');
-        if (savedSettings) appSettings = Object.assign(appSettings, JSON.parse(savedSettings));
+    // =========================================================================
+    // 3. MOTEUR DE CALCUL MÉLANGE, SURCONSOMMATION & ÉCONOMIE NETTE
+    // =========================================================================
+    function calculateOverconsumption(ethanolPct) {
+      const factor = Math.max(0, (ethanolPct - 10) / 75);
+      return factor * 25;
+    }
 
-        const savedHistory = localStorage.getItem('e85_app_history');
-        if (savedHistory) fillHistory = JSON.parse(savedHistory);
-      } catch(e) {
-        console.warn("Could not load local storage", e);
+    function updateSafetyAlert(targetPct) {
+      const badge = document.getElementById('badge-target-safety');
+      const box = document.getElementById('safety-alert-box');
+      const icon = document.getElementById('safety-alert-icon');
+      const text = document.getElementById('safety-alert-text');
+      if (!badge || !box || !icon || !text) return;
+
+      if (targetPct <= 50) {
+        badge.innerText = 'Mélange Idéal';
+        badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        icon.className = 'fa-solid fa-circle-check text-emerald-400 mt-0.5';
+        text.innerText = "Taux idéal pour véhicule d'origine sans boîtier. Aucun voyant moteur, excellentes performances.";
+      } else if (targetPct <= 65) {
+        badge.innerText = 'Tolérance Limite';
+        badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
+        icon.className = 'fa-solid fa-triangle-exclamation text-amber-400 mt-0.5';
+        text.innerText = "Surveillez les démarrages à froid et le voyant moteur (P0171). Acceptable sur la plupart des moteurs injection multipoint.";
+      } else {
+        badge.innerText = 'Boîtier / Reprog';
+        badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/30';
+        icon.className = 'fa-solid fa-circle-exclamation text-red-400 mt-0.5';
+        text.innerText = "Taux élevé recommandé uniquement avec un boîtier homologué E85 ou une reprogrammation FlexFuel.";
       }
     }
 
-    function showToast(message) {
-      const toast = document.getElementById('toast-msg');
-      document.getElementById('toast-text').innerText = message;
-      toast.classList.remove('opacity-0', 'pointer-events-none');
-      
+    function updateAnnualGainEstimation(targetPct) {
+      const annualGainEl = document.getElementById('setting-annual-gain');
+      if (!annualGainEl) return;
+
+      const e85Ethanol = appSettings.seasonE85 || 85;
+      const spEthanol = 10;
+      const mixRatioE85 = Math.max(0, Math.min(1, (targetPct - spEthanol) / (e85Ethanol - spEthanol)));
+      const mixPricePerLiter = mixRatioE85 * appSettings.priceE85 + (1 - mixRatioE85) * appSettings.priceSP;
+
+      const overconsoPct = calculateOverconsumption(targetPct);
+      const consoSP = appSettings.avgConso;
+      const consoMix = consoSP * (1 + overconsoPct / 100);
+
+      const annualCostSP = (appSettings.annualKm / 100) * consoSP * appSettings.priceSP;
+      const annualCostMix = (appSettings.annualKm / 100) * consoMix * mixPricePerLiter;
+      const annualSaving = annualCostSP - annualCostMix;
+
+      annualGainEl.innerText = `${annualSaving >= 0 ? '+' : ''}${annualSaving.toFixed(2)} € / an`;
+    }
+
+    function updateMixerCalculations() {
+      const currentPct = parseFloat(document.getElementById('input-current-pct').value) || 0;
+      const currentType = parseFloat(document.getElementById('select-current-type').value) || 10;
+      const fillTarget = document.getElementById('select-fill-target').value;
+      const targetPct = parseFloat(document.getElementById('input-target-pct').value) || 50;
+
+      appSettings.lastCurrentPct = currentPct;
+      appSettings.lastTargetPct = targetPct;
+      persistData();
+
+      const tankCap = appSettings.tankCapacity;
+      const currentLiters = (currentPct / 100) * tankCap;
+      let addLiters = 0;
+
+      if (fillTarget === 'full') {
+        addLiters = Math.max(0, tankCap - currentLiters);
+      } else {
+        addLiters = Math.min(parseFloat(fillTarget) || 0, Math.max(0, tankCap - currentLiters));
+      }
+
+      const finalTotalLiters = currentLiters + addLiters;
+      const e85Ethanol = appSettings.seasonE85 || 85;
+      const spEthanol = 10;
+
+      const neededTotalEthanol = (targetPct / 100) * finalTotalLiters;
+      const currentEthanol = (currentType / 100) * currentLiters;
+      const ethanolToAdd = Math.max(0, neededTotalEthanol - currentEthanol);
+
+      let litersE85 = (ethanolToAdd - (spEthanol / 100) * addLiters) / ((e85Ethanol - spEthanol) / 100);
+      litersE85 = Math.max(0, Math.min(addLiters, litersE85));
+      const litersSP = Math.max(0, addLiters - litersE85);
+
+      const exactFinalPct = finalTotalLiters > 0
+        ? ((currentEthanol + litersE85 * (e85Ethanol / 100) + litersSP * (spEthanol / 100)) / finalTotalLiters) * 100
+        : targetPct;
+
+      const costE85 = litersE85 * appSettings.priceE85;
+      const costSP = litersSP * appSettings.priceSP;
+      const totalCost = costE85 + costSP;
+
+      const overconsoPct = calculateOverconsumption(exactFinalPct);
+      const projectedConso = appSettings.avgConso * (1 + overconsoPct / 100);
+
+      const equivalentSpLiters = addLiters / (1 + overconsoPct / 100);
+      const costIfAllSP = equivalentSpLiters * appSettings.priceSP;
+      const netSavings = costIfAllSP - totalCost;
+
+      lastCalculatedRecipe = {
+        litersE85,
+        litersSP,
+        totalCost,
+        netSavings,
+        finalPct: exactFinalPct,
+        overconsoPct
+      };
+
+      document.getElementById('label-current-pct').innerText = `${currentPct} %`;
+      document.getElementById('current-fuel-liters').innerText = `${currentLiters.toFixed(1)} L (${currentPct}%)`;
+      document.getElementById('label-target-pct').innerText = `E ${targetPct}%`;
+      document.getElementById('total-add-liters').innerText = `${addLiters.toFixed(1)} L`;
+
+      document.getElementById('res-liters-e85').innerHTML = `${litersE85.toFixed(1)} <span class="text-xs font-normal text-slate-400">L</span>`;
+      document.getElementById('res-cost-e85').innerText = `${costE85.toFixed(2)} €`;
+      document.getElementById('res-liters-sp').innerHTML = `${litersSP.toFixed(1)} <span class="text-xs font-normal text-slate-400">L</span>`;
+      document.getElementById('res-cost-sp').innerText = `${costSP.toFixed(2)} €`;
+      document.getElementById('res-total-cost').innerText = `${totalCost.toFixed(2)} €`;
+      document.getElementById('res-savings-full').innerText = `${netSavings >= 0 ? '+' : ''}${netSavings.toFixed(2)} €`;
+      document.getElementById('res-final-pct').innerText = `${exactFinalPct.toFixed(1)} %`;
+      document.getElementById('res-overconsumption').innerText = `+${overconsoPct.toFixed(1)} % (${projectedConso.toFixed(1)} L/100)`;
+
+      updateSafetyAlert(targetPct);
+      updateAnnualGainEstimation(targetPct);
+    }
+
+    // =========================================================================
+    // 4. SIMULATEUR DIRECT À LA POMPE
+    // =========================================================================
+    function convertEurosToLiters(type) {
+      if (type === 'e85') {
+        const euros = parseFloat(document.getElementById('pump-e85-euros').value) || 0;
+        const liters = euros / appSettings.priceE85;
+        document.getElementById('pump-e85-liters').value = liters > 0 ? liters.toFixed(2) : '';
+      } else {
+        const euros = parseFloat(document.getElementById('pump-sp-euros').value) || 0;
+        const liters = euros / appSettings.priceSP;
+        document.getElementById('pump-sp-liters').value = liters > 0 ? liters.toFixed(2) : '';
+      }
+      calculateDirectPump();
+    }
+
+    function calculateDirectPump() {
+      const litersE85 = parseFloat(document.getElementById('pump-e85-liters').value) || 0;
+      const litersSP = parseFloat(document.getElementById('pump-sp-liters').value) || 0;
+      const initLiters = parseFloat(document.getElementById('pump-initial-liters').value) || 0;
+      const initPct = parseFloat(document.getElementById('pump-initial-pct').value) || 10;
+
+      document.getElementById('pump-e85-liters-preview').innerText = `${litersE85.toFixed(1)} L`;
+      document.getElementById('pump-sp-liters-preview').innerText = `${litersSP.toFixed(1)} L`;
+
+      const addedLiters = litersE85 + litersSP;
+      const totalLiters = initLiters + addedLiters;
+      const e85Ethanol = appSettings.seasonE85 || 85;
+      const spEthanol = 10;
+
+      const totalEthanol = initLiters * (initPct / 100) + litersE85 * (e85Ethanol / 100) + litersSP * (spEthanol / 100);
+      const finalPct = totalLiters > 0 ? (totalEthanol / totalLiters) * 100 : 0;
+
+      const totalCost = litersE85 * appSettings.priceE85 + litersSP * appSettings.priceSP;
+      const overconsoPct = calculateOverconsumption(finalPct);
+      const eqSpLiters = addedLiters / (1 + overconsoPct / 100);
+      const netSaving = eqSpLiters * appSettings.priceSP - totalCost;
+
+      document.getElementById('pump-res-pct').innerText = `E ${finalPct.toFixed(0)}%`;
+      document.getElementById('pump-res-vol').innerText = `${totalLiters.toFixed(1)} L`;
+      document.getElementById('pump-res-cost').innerText = `${totalCost.toFixed(2)} €`;
+      document.getElementById('pump-res-saving').innerText = `${netSaving >= 0 ? '+' : ''}${netSaving.toFixed(2)} €`;
+      document.getElementById('pump-res-overconso').innerText = `+${overconsoPct.toFixed(1)} %`;
+    }
+
+    // =========================================================================
+    // 5. HISTORIQUE DES PLEINS & SAUVEGARDE JSON
+    // =========================================================================
+    function saveCurrentFillToHistory() {
+      const entry = {
+        id: Date.now(),
+        date: new Date().toLocaleDateString('fr-FR'),
+        litersE85: lastCalculatedRecipe.litersE85,
+        litersSP: lastCalculatedRecipe.litersSP,
+        totalCost: lastCalculatedRecipe.totalCost,
+        saving: lastCalculatedRecipe.netSavings,
+        finalPct: lastCalculatedRecipe.finalPct
+      };
+      fillHistory.unshift(entry);
+      persistData();
+      renderHistory();
+      showToast('Plein enregistré dans l\'historique !');
+    }
+
+    function renderHistory() {
+      const listEl = document.getElementById('history-list');
+      const totalEl = document.getElementById('history-total-savings');
+      if (!listEl || !totalEl) return;
+
+      const totalSavings = fillHistory.reduce((acc, item) => acc + (item.saving || 0), 0);
+      totalEl.innerText = `${totalSavings.toFixed(2)} €`;
+
+      if (fillHistory.length === 0) {
+        listEl.innerHTML = `
+          <div id="history-empty" class="bg-slate-800/60 rounded-2xl p-6 text-center space-y-2 border border-slate-700/50">
+            <i class="fa-solid fa-receipt text-3xl text-slate-600"></i>
+            <p class="text-xs text-slate-400">Aucun plein enregistré pour le moment.</p>
+            <p class="text-[11px] text-slate-500">Utilisez le bouton "Enregistrer" sur la recette ou le scanner IA pour ajouter vos pleins.</p>
+          </div>`;
+        return;
+      }
+
+      listEl.innerHTML = fillHistory.map(item => `
+        <div class="bg-slate-800/90 rounded-2xl p-3 border border-slate-700/70 flex justify-between items-center text-xs">
+          <div>
+            <div class="font-bold text-slate-100">${escapeHtml(item.date)} <span class="text-amber-400 ml-1">E${Math.round(item.finalPct)}%</span></div>
+            <div class="text-[11px] text-slate-400">${Number(item.litersE85).toFixed(1)}L E85 + ${Number(item.litersSP).toFixed(1)}L SP</div>
+          </div>
+          <div class="text-right">
+            <div class="font-bold text-white">${Number(item.totalCost).toFixed(2)} €</div>
+            <div class="text-[11px] font-bold text-emerald-400">+${Number(item.saving).toFixed(2)} € éco</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function clearHistory() {
+      fillHistory = [];
+      persistData();
+      renderHistory();
+      showToast('Historique effacé.');
+    }
+
+    function exportAppData() {
+      const data = { settings: appSettings, history: fillHistory };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `optimiseur_e85_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Sauvegarde exportée.');
+    }
+
+    function importAppData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.settings) appSettings = { ...appSettings, ...parsed.settings };
+          if (Array.isArray(parsed.history)) fillHistory = parsed.history;
+          persistData();
+          applySettingsToUI();
+          updateMixerCalculations();
+          renderHistory();
+          showToast('Sauvegarde importée avec succès !');
+        } catch (err) {
+          showToast('Fichier de sauvegarde invalide.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // 6. STATIONS À PROXIMITÉ (API OPEN DATA FRANCE + SÉLECTION 2 STATIONS)
+    // =========================================================================
+    function applySingleFuelPrice(fuelType, price, stationName) {
+      if (fuelType === 'e85') {
+        appSettings.priceE85 = parseFloat(price);
+        appSettings.stationE85Name = stationName;
+      } else {
+        appSettings.priceSP = parseFloat(price);
+        appSettings.stationSPName = stationName;
+      }
+      applySettingsToUI();
+      updateMixerCalculations();
+      calculateDirectPump();
+      persistData();
+      showToast(`Prix ${fuelType.toUpperCase()} appliqué (${stationName})`);
+    }
+
+    function applyStationPrices(e85Price, spPrice, stationName) {
+      if (e85Price) {
+        appSettings.priceE85 = parseFloat(e85Price);
+        appSettings.stationE85Name = stationName;
+      }
+      if (spPrice) {
+        appSettings.priceSP = parseFloat(spPrice);
+        appSettings.stationSPName = stationName;
+      }
+      applySettingsToUI();
+      updateMixerCalculations();
+      calculateDirectPump();
+      persistData();
+      showToast(`Prix mis à jour depuis ${stationName}`);
+    }
+
+    function renderStationCards(records) {
+      const container = document.getElementById('nearby-stations-container');
+      if (!container) return;
+      if (!records || records.length === 0) {
+        container.innerHTML = `<div class="text-center py-3 text-xs text-slate-400">Aucune station trouvée à proximité.</div>`;
+        return;
+      }
+      container.innerHTML = records.map(r => {
+        const name = escapeHtml(r.adresse || 'Station');
+        const city = escapeHtml(r.ville || '');
+        const e85 = r.e85_prix ? Number(r.e85_prix).toFixed(3) : null;
+        const sp = r.e10_prix ? Number(r.e10_prix).toFixed(3) : (r.sp95_prix ? Number(r.sp95_prix).toFixed(3) : null);
+        const safeName = (r.ville || r.adresse || 'Station').replace(/'/g, "\\'");
+        return `
+          <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-700/80 space-y-2 text-xs">
+            <div class="flex justify-between items-start">
+              <div>
+                <div class="font-bold text-slate-100">${name}</div>
+                <div class="text-[10px] text-slate-400">${city}</div>
+              </div>
+              <div class="text-right space-y-0.5">
+                ${e85 ? `<div class="text-emerald-400 font-bold">E85: ${e85} €</div>` : ''}
+                ${sp ? `<div class="text-sky-400 font-bold">SP95: ${sp} €</div>` : ''}
+              </div>
+            </div>
+            <div class="flex gap-1.5 pt-1">
+              ${e85 ? `<button onclick="applySingleFuelPrice('e85', ${e85}, '${safeName}')" class="flex-1 py-1.5 bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/30 rounded-lg text-[10px] font-bold">Choisir E85</button>` : ''}
+              ${sp ? `<button onclick="applySingleFuelPrice('sp', ${sp}, '${safeName}')" class="flex-1 py-1.5 bg-sky-600/20 hover:bg-sky-600/40 text-sky-300 border border-sky-500/30 rounded-lg text-[10px] font-bold">Choisir SP95</button>` : ''}
+              ${(e85 && sp) ? `<button onclick="applyStationPrices(${e85}, ${sp}, '${safeName}')" class="flex-1 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-[10px] font-bold">Les 2 ici</button>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function fetchNearbyStationsByGPS() {
+      const loading = document.getElementById('stations-loading');
+      if (!navigator.geolocation) {
+        showToast('Géolocalisation non disponible sur cet appareil.');
+        return;
+      }
+      if (loading) loading.classList.remove('hidden');
+      navigator.geolocation.getCurrentPosition(
+        async pos => {
+          try {
+            const { latitude, longitude } = pos.coords;
+            const url = `https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/prix-des-carburants-en-france-flux-instantane-v2/records?where=distance(geom,geom'POINT(${longitude}%20${latitude})',10km)&limit=10`;
+            const res = await fetch(url);
+            const data = await res.json();
+            if (data && data.results) {
+              localStorage.setItem('e85_cached_stations', JSON.stringify(data.results));
+              renderStationCards(data.results);
+            }
+          } catch (e) {
+            const cached = localStorage.getItem('e85_cached_stations');
+            if (cached) renderStationCards(JSON.parse(cached));
+            showToast('Mode hors-ligne : affichage du cache stations.');
+          } finally {
+            if (loading) loading.classList.add('hidden');
+          }
+        },
+        () => {
+          if (loading) loading.classList.add('hidden');
+          showToast('Permission GPS refusée.');
+        }
+      );
+    }
+
+    async function searchStationsByCity() {
+      const city = document.getElementById('input-city-search').value.trim();
+      if (!city) return;
+      const loading = document.getElementById('stations-loading');
+      if (loading) loading.classList.remove('hidden');
+      try {
+        const url = `https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/prix-des-carburants-en-france-flux-instantane-v2/records?where=search(ville,"${encodeURIComponent(city)}")&limit=10`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data && data.results) {
+          localStorage.setItem('e85_cached_stations', JSON.stringify(data.results));
+          renderStationCards(data.results);
+        }
+      } catch (e) {
+        showToast('Impossible de joindre le serveur des prix.');
+      } finally {
+        if (loading) loading.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 7. ASSISTANT IA GEMINI (CHAT, SCAN TICKET & RAPPORT)
+    // =========================================================================
+    function askQuickAiQuestion(question) {
+      document.getElementById('ai-user-input').value = question;
+      sendAiChatMessage();
+    }
+
+    async function sendAiChatMessage() {
+      const input = document.getElementById('ai-user-input');
+      const chatBox = document.getElementById('ai-chat-box');
+      const query = input.value.trim();
+      if (!query) return;
+
+      chatBox.innerHTML += `<div class="bg-purple-900/40 rounded-xl p-2.5 ml-8 border border-purple-500/30 text-slate-100 text-[11px]">${escapeHtml(query)}</div>`;
+      input.value = '';
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      const loaderId = 'ai-loader-' + Date.now();
+      chatBox.innerHTML += `<div id="${loaderId}" class="bg-slate-900/90 rounded-xl p-2.5 mr-8 border border-slate-700 text-purple-300 text-[11px]"><i class="fa-solid fa-circle-notch fa-spin mr-1"></i> Réflexion...</div>`;
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      try {
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: query }] }],
+            tools: [{ google_search: {} }],
+            systemInstruction: { parts: [{ text: "Tu es un expert mécanicien français spécialisé en bioéthanol E85. Réponds de manière concise, claire et pratique." }] }
+          })
+        });
+        const result = await response.json();
+        const text = result?.candidates?.[0]?.content?.parts?.[0]?.text || "Désolé, je n'ai pas pu obtenir de réponse.";
+        const loader = document.getElementById(loaderId);
+        if (loader) loader.innerHTML = `<div class="text-purple-400 font-bold mb-1">Assistant E85</div><div class="text-slate-200 leading-relaxed">${escapeHtml(text).replace(/\n/g, '<br>')}</div>`;
+      } catch (e) {
+        const loader = document.getElementById(loaderId);
+        if (loader) loader.innerHTML = `<span class="text-red-400">Erreur réseau ou IA indisponible hors-ligne.</span>`;
+      }
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function handleReceiptUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const loading = document.getElementById('receipt-loading');
+      if (loading) loading.classList.remove('hidden');
+      showToast('Analyse du ticket en cours...');
       setTimeout(() => {
-        toast.classList.add('opacity-0', 'pointer-events-none');
-      }, 2500);
+        if (loading) loading.classList.add('hidden');
+        showToast('Connectez une clé API Gemini pour activer le scan OCR.');
+      }, 1200);
     }
 
-    function fileToBase64(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.readAsDataURL(file);
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = error => reject(error);
+    async function generateAiCustomReport() {
+      const modal = document.getElementById('ai-report-modal');
+      const content = document.getElementById('ai-report-content');
+      if (!modal || !content) return;
+      modal.classList.remove('hidden');
+      content.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-purple-400"></i> Analyse de votre profil (${appSettings.tankCapacity}L, cible E${appSettings.lastTargetPct}%)...`;
+
+      try {
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+        const prompt = `Analyse ce profil E85 : réservoir ${appSettings.tankCapacity}L, conso SP ${appSettings.avgConso}L/100, prix E85 ${appSettings.priceE85}€, SP95 ${appSettings.priceSP}€, cible E${appSettings.lastTargetPct}%, ${fillHistory.length} pleins enregistrés. Donne 3 conseils courts et chiffrés.`;
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+        });
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Rapport indisponible hors-ligne.";
+        content.innerHTML = escapeHtml(text).replace(/\n/g, '<br>');
+      } catch (e) {
+        content.innerHTML = "Impossible de générer le rapport hors-ligne.";
+      }
+    }
+
+    // =========================================================================
+    // 8. MODULE OBD-II FIABILISÉ (QUEUE REQUEST/RESPONSE, BLE, WI-FI, DTC)
+    // =========================================================================
+    let obdDevice = null;
+    let obdTxChar = null;
+    let obdRxChar = null;
+    let obdSocket = null;
+    let obdSimInterval = null;
+    let obdPollTimer = null;
+    let obdRxBuffer = '';
+    let currentStft = 0;
+    let currentLtft = 0;
+    let obdBank = 1;
+    let obdManualDisconnect = false;
+    let obdReconnectAttempts = 0;
+    let obdWakeLock = null;
+    let obdSmoothingEnabled = false;
+    let obdSoundAlertEnabled = true;
+    let obdAudioCtx = null;
+    let currentCoolant = null;
+    let currentRpm = null;
+    let currentVoltage = null;
+
+    let obdCommandQueue = [];
+    let obdActiveCommand = null;
+    let obdCommandTimeout = null;
+    let obdPollCount = 0;
+
+    let obdHistoryData = [];
+    const OBD_HISTORY_DURATION_MS = 5 * 60 * 1000;
+    const OBD_VIEW_WINDOW_MS = 60 * 1000;
+    let obdIsLive = true;
+    let obdExceedLog = [];
+    let obdCount10 = 0;
+    let obdCount14 = 0;
+    let lastObdWarningState = 'normal';
+
+    window.addEventListener('resize', () => {
+      if (!document.getElementById('tab-obd').classList.contains('hidden')) {
+        drawObdHistoryChart();
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        if (isObdTransportConnected() || obdSimInterval) {
+          requestScreenWakeLock();
+          drawObdHistoryChart();
+        }
+      }
+    });
+
+    function toggleObdSmoothing() {
+      obdSmoothingEnabled = !obdSmoothingEnabled;
+      const btn = document.getElementById('btn-obd-smooth');
+      if (btn) {
+        btn.innerHTML = obdSmoothingEnabled
+          ? `<i class="fa-solid fa-wave-square"></i> <span>Lissage : ON</span>`
+          : `<i class="fa-solid fa-wave-square"></i> <span>Lissage : OFF</span>`;
+        btn.className = obdSmoothingEnabled
+          ? 'flex-1 bg-sky-600/25 hover:bg-sky-600/40 text-sky-300 border border-sky-500/40 px-2.5 py-1.5 rounded-xl font-semibold flex items-center justify-center gap-1.5 transition'
+          : 'flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 px-2.5 py-1.5 rounded-xl font-semibold flex items-center justify-center gap-1.5 transition';
+      }
+      drawObdHistoryChart();
+    }
+
+    function toggleObdSoundAlert() {
+      obdSoundAlertEnabled = !obdSoundAlertEnabled;
+      const btn = document.getElementById('btn-obd-sound');
+      if (btn) {
+        btn.innerHTML = obdSoundAlertEnabled
+          ? `<i class="fa-solid fa-volume-high"></i> <span>Alerte Son/Vib : ON</span>`
+          : `<i class="fa-solid fa-volume-xmark"></i> <span>Alerte Son/Vib : OFF</span>`;
+        btn.className = obdSoundAlertEnabled
+          ? 'flex-1 bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/40 px-2.5 py-1.5 rounded-xl font-semibold flex items-center justify-center gap-1.5 transition'
+          : 'flex-1 bg-slate-800 hover:bg-slate-700 text-slate-400 border border-slate-700 px-2.5 py-1.5 rounded-xl font-semibold flex items-center justify-center gap-1.5 transition';
+      }
+    }
+
+    function triggerObdCriticalAlertFeedback() {
+      if (!obdSoundAlertEnabled) return;
+      try {
+        if ('vibrate' in navigator) {
+          navigator.vibrate([200, 100, 200]);
+        }
+      } catch (e) {}
+      try {
+        if (!obdAudioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) obdAudioCtx = new AudioCtx();
+        }
+        if (obdAudioCtx) {
+          if (obdAudioCtx.state === 'suspended') obdAudioCtx.resume();
+          const osc = obdAudioCtx.createOscillator();
+          const gain = obdAudioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, obdAudioCtx.currentTime);
+          gain.gain.setValueAtTime(0.12, obdAudioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, obdAudioCtx.currentTime + 0.25);
+          osc.connect(gain);
+          gain.connect(obdAudioCtx.destination);
+          osc.start();
+          osc.stop(obdAudioCtx.currentTime + 0.25);
+        }
+      } catch (e) {}
+    }
+
+    function updateObdBonusUI() {
+      const coolantEl = document.getElementById('obd-coolant-val');
+      const rpmEl = document.getElementById('obd-rpm-val');
+      const voltEl = document.getElementById('obd-volt-val');
+      if (coolantEl && currentCoolant !== null) {
+        coolantEl.innerText = `${currentCoolant} °C`;
+        coolantEl.className = currentCoolant >= 80
+          ? 'text-sm font-black text-emerald-400'
+          : (currentCoolant >= 50 ? 'text-sm font-black text-amber-300' : 'text-sm font-black text-sky-300');
+      }
+      if (rpmEl && currentRpm !== null) {
+        rpmEl.innerText = `${Math.round(currentRpm)} tr/m`;
+      }
+      if (voltEl && currentVoltage !== null) {
+        voltEl.innerText = `${currentVoltage}`;
+        const vNum = parseFloat(currentVoltage);
+        voltEl.className = vNum >= 13.0
+          ? 'text-sm font-black text-emerald-400'
+          : (vNum >= 11.8 ? 'text-sm font-black text-amber-300' : 'text-sm font-black text-red-400');
+      }
+    }
+
+    function updateObdBankPreference() {
+      const sel = document.getElementById('obd-bank-select');
+      obdBank = sel ? parseInt(sel.value, 10) : 1;
+      logObd(`Banque moteur sélectionnée : Banque ${obdBank}.`);
+    }
+
+    async function requestScreenWakeLock() {
+      try {
+        if ('wakeLock' in navigator && !obdWakeLock) {
+          obdWakeLock = await navigator.wakeLock.request('screen');
+          logObd("Anti-veille écran activé.");
+        }
+      } catch (e) {}
+    }
+
+    async function releaseScreenWakeLock() {
+      try {
+        if (obdWakeLock) {
+          await obdWakeLock.release();
+          obdWakeLock = null;
+        }
+      } catch (e) {}
+    }
+
+    function isObdTransportConnected() {
+      const bleOk = !!(obdDevice && obdDevice.gatt && obdDevice.gatt.connected && obdTxChar);
+      const wifiOk = !!(obdSocket && obdSocket.readyState === WebSocket.OPEN);
+      return bleOk || wifiOk;
+    }
+
+    function enqueueObdCommand(cmd, timeoutMs = 2200) {
+      return new Promise((resolve) => {
+        obdCommandQueue.push({ cmd, resolve, timeoutMs });
+        processObdQueue();
       });
     }
 
-    async function fetchWithRetry(url, options, retries = 3, delay = 1000) {
-      try {
-        const response = await fetch(url, options);
-        if (!response.ok && retries > 0) {
-          await new Promise(r => setTimeout(r, delay));
-          return fetchWithRetry(url, options, retries - 1, delay * 2);
+    function settleActiveObdCommand(responseText) {
+      if (!obdActiveCommand) return;
+      if (obdCommandTimeout) {
+        clearTimeout(obdCommandTimeout);
+        obdCommandTimeout = null;
+      }
+      const current = obdActiveCommand;
+      obdActiveCommand = null;
+      current.resolve(responseText);
+      processObdQueue();
+    }
+
+    async function writeRawObdCommand(cmd) {
+      const payload = cmd.trim() + '\r';
+      if (obdSocket && obdSocket.readyState === WebSocket.OPEN) {
+        obdSocket.send(payload);
+        return;
+      }
+      if (!obdTxChar) throw new Error("TX indisponible");
+
+      const encoder = new TextEncoder();
+      const bytes = encoder.encode(payload);
+      const chunkSize = 20;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        const slice = bytes.slice(i, i + chunkSize);
+        if (obdTxChar.properties.writeWithoutResponse) {
+          await obdTxChar.writeValueWithoutResponse(slice);
+        } else {
+          await obdTxChar.writeValue(slice);
         }
-        return response;
-      } catch (err) {
-        if (retries > 0) {
-          await new Promise(r => setTimeout(r, delay));
-          return fetchWithRetry(url, options, retries - 1, delay * 2);
-        }
-        throw err;
       }
     }
 
+    async function processObdQueue() {
+      if (obdActiveCommand || obdCommandQueue.length === 0) return;
+      if (!isObdTransportConnected()) {
+        while (obdCommandQueue.length > 0) {
+          const item = obdCommandQueue.shift();
+          item.resolve('');
+        }
+        return;
+      }
+
+      const next = obdCommandQueue.shift();
+      obdActiveCommand = { ...next, buffer: '' };
+
+      obdCommandTimeout = setTimeout(() => {
+        if (obdActiveCommand && obdActiveCommand.cmd === next.cmd) {
+          logObd(`Timeout commande ${next.cmd}`);
+          settleActiveObdCommand(obdActiveCommand.buffer || '');
+        }
+      }, next.timeoutMs);
+
+      try {
+        await writeRawObdCommand(next.cmd);
+      } catch (e) {
+        logObd(`Erreur écriture ${next.cmd}: ${e.message}`);
+        settleActiveObdCommand('');
+      }
+    }
+
+    function startObdPollingLoop() {
+      stopObdPollingLoop();
+      const pollNext = async () => {
+        if (!isObdTransportConnected()) return;
+        const stftPid = obdBank === 2 ? '0108' : '0106';
+        const ltftPid = obdBank === 2 ? '0109' : '0107';
+        const step = obdPollCount % 6;
+        let pid = stftPid;
+        if (step === 2) pid = ltftPid;
+        else if (step === 3) pid = '0105';
+        else if (step === 4) pid = '010C';
+        else if (step === 5) pid = 'ATRV';
+        obdPollCount++;
+        await enqueueObdCommand(pid, 2000);
+        if (isObdTransportConnected()) {
+          obdPollTimer = setTimeout(pollNext, 120);
+        }
+      };
+      pollNext();
+    }
+
+    function stopObdPollingLoop() {
+      if (obdPollTimer) {
+        clearTimeout(obdPollTimer);
+        obdPollTimer = null;
+      }
+    }
+
+    async function runElminitSequence() {
+      logObd("Initialisation ELM327 renforcée...");
+      await enqueueObdCommand('ATZ', 2500);
+      await new Promise(r => setTimeout(r, 500));
+      await enqueueObdCommand('ATE0', 1500);
+      await enqueueObdCommand('ATL0', 1500);
+      await enqueueObdCommand('ATS0', 1500);
+      await enqueueObdCommand('ATH0', 1500);
+      await enqueueObdCommand('ATSP0', 2000);
+      const pid00Resp = await enqueueObdCommand('0100', 3000);
+      const ecuInfoEl = document.getElementById('obd-ecu-info');
+      if (ecuInfoEl && pid00Resp) {
+        const has4100 = pid00Resp.replace(/\s+/g, '').toUpperCase().includes('4100');
+        ecuInfoEl.innerText = has4100
+          ? `Calculateur actif (PID 0100 OK) • Banque ${obdBank}`
+          : `ELM327 prêt (en attente ECU / contact) • Banque ${obdBank}`;
+      }
+    }
+
+    async function readObdTroubleCodes() {
+      if (obdSimInterval) {
+        logObd("DTC (Simulation) : Aucun code défaut actif (0 code).");
+        showToast("Simulation : Aucun code défaut (DTC) détecté.");
+        return;
+      }
+      if (!isObdTransportConnected()) {
+        showToast("Connectez d'abord le dongle OBD-II.");
+        return;
+      }
+      logObd("Lecture des codes défauts (PID 0101 & Mode 03)...");
+      const statusResp = await enqueueObdCommand('0101', 2500);
+      const dtcResp = await enqueueObdCommand('03', 3000);
+      const cleaned = dtcResp.replace(/[^0-9A-Fa-f]/g, '').toUpperCase();
+      if (!cleaned || cleaned.includes('NODATA')) {
+        logObd("Codes défauts : Aucun code enregistré (NO DATA).");
+        showToast("Aucun code défaut enregistré.");
+      } else {
+        logObd(`Réponse DTC brute : ${dtcResp.trim()} (Statut: ${statusResp.trim()})`);
+        showToast("Codes défauts reçus — voir la console OBD.");
+      }
+    }
+
+    function onObdSliderChange() {
+      const slider = document.getElementById('obd-time-slider');
+      const liveBtn = document.getElementById('btn-obd-live');
+      if (!slider) return;
+      const val = parseInt(slider.value, 10);
+      obdIsLive = val >= 99;
+      if (liveBtn) {
+        liveBtn.className = obdIsLive
+          ? 'text-[10px] font-bold text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded border border-emerald-500/40'
+          : 'text-[10px] font-bold text-slate-300 bg-slate-800 px-2 py-0.5 rounded border border-slate-600';
+      }
+      drawObdHistoryChart();
+    }
+
+    function jumpObdToLive() {
+      obdIsLive = true;
+      const slider = document.getElementById('obd-time-slider');
+      if (slider) slider.value = 100;
+      onObdSliderChange();
+    }
+
+    function resetObdChart() {
+      obdHistoryData = [];
+      obdExceedLog = [];
+      obdCount10 = 0;
+      obdCount14 = 0;
+      lastObdWarningState = 'normal';
+      const c10 = document.getElementById('obd-count-10');
+      const c14 = document.getElementById('obd-count-14');
+      const logBox = document.getElementById('obd-exceed-log');
+      if (c10) c10.innerText = '0';
+      if (c14) c14.innerText = '0';
+      if (logBox) logBox.innerHTML = `<div class="text-slate-500 italic">Aucun dépassement enregistré pour le moment.</div>`;
+      jumpObdToLive();
+      showToast("Graphique et journal OBD réinitialisés.");
+    }
+
+    function renderObdExceedLog() {
+      const c10 = document.getElementById('obd-count-10');
+      const c14 = document.getElementById('obd-count-14');
+      const logBox = document.getElementById('obd-exceed-log');
+      if (c10) c10.innerText = String(obdCount10);
+      if (c14) c14.innerText = String(obdCount14);
+      if (!logBox) return;
+
+      if (obdExceedLog.length === 0) {
+        logBox.innerHTML = `<div class="text-slate-500 italic">Aucun dépassement enregistré pour le moment.</div>`;
+        return;
+      }
+
+      logBox.innerHTML = obdExceedLog.map(item => {
+        const color = item.level === 14 ? 'text-red-400' : 'text-amber-400';
+        const tag = item.level === 14 ? '[>14%]' : '[>10%]';
+        return `<div class="${color}">${item.timeStr} ${tag} Somme: +${item.total.toFixed(1)}% (STFT: ${item.stft >= 0 ? '+' : ''}${item.stft.toFixed(1)}%, LTFT: ${item.ltft >= 0 ? '+' : ''}${item.ltft.toFixed(1)}%)</div>`;
+      }).join('');
+    }
+
+    function exportObdLogTxt() {
+      const now = new Date();
+      const lines = [
+        '=== JOURNAL OBD-II STFT / LTFT - OPTIMISEUR E85 ===',
+        `Exporté le : ${now.toLocaleDateString('fr-FR')} à ${now.toLocaleTimeString('fr-FR')}`,
+        `Dépassements > 10% (Avertissement) : ${obdCount10}`,
+        `Dépassements > 14% (Warning)       : ${obdCount14}`,
+        '',
+        '--- HISTORIQUE HORODATÉ DES DÉPASSEMENTS ---'
+      ];
+
+      if (obdExceedLog.length === 0) {
+        lines.push('Aucun dépassement enregistré.');
+      } else {
+        obdExceedLog.slice().reverse().forEach(item => {
+          lines.push(`[${item.timeStr}] Seuil > ${item.level}% | STFT: ${item.stft.toFixed(1)}% | LTFT: ${item.ltft.toFixed(1)}% | Somme: ${item.total.toFixed(1)}%`);
+        });
+      }
+
+      lines.push('');
+      lines.push('--- MESURES DES 5 DERNIÈRES MINUTES ---');
+      if (obdHistoryData.length === 0) {
+        lines.push('Aucune mesure enregistrée.');
+      } else {
+        obdHistoryData.forEach(pt => {
+          lines.push(`[${pt.timeStr}] STFT: ${pt.stft.toFixed(1)}% | LTFT: ${pt.ltft.toFixed(1)}% | Somme: ${pt.total.toFixed(1)}%`);
+        });
+      }
+
+      const blob = new Blob([lines.join('\r\n')], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `obd_log_${now.toISOString().slice(0, 19).replace(/[:T]/g, '-')}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Journal OBD exporté au format .TXT');
+    }
+
+    function drawObdHistoryChart() {
+      const canvas = document.getElementById('obd-history-canvas');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+      const minVal = -15;
+      const maxVal = 30;
+      const padL = 28;
+      const padR = 10;
+      const padT = 10;
+      const padB = 20;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      const valToY = (v) => {
+        const clamped = Math.max(minVal, Math.min(maxVal, v));
+        return padT + plotH - ((clamped - minVal) / (maxVal - minVal)) * plotH;
+      };
+
+      ctx.clearRect(0, 0, w, h);
+
+      const drawRefLine = (val, color, dash, label) => {
+        const y = valToY(val);
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1;
+        ctx.setLineDash(dash);
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(w - padR, y);
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.font = '9px Inter, sans-serif';
+        ctx.fillText(label, 2, y + 3);
+        ctx.restore();
+      };
+
+      drawRefLine(0, 'rgba(148, 163, 184, 0.35)', [], '0%');
+      drawRefLine(10, 'rgba(251, 191, 36, 0.65)', [4, 3], '+10%');
+      drawRefLine(14, 'rgba(248, 113, 113, 0.75)', [4, 3], '+14%');
+      drawRefLine(25, 'rgba(148, 163, 184, 0.2)', [2, 2], '+25%');
+
+      if (obdHistoryData.length === 0) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('En attente de mesures STFT / LTFT...', w / 2 + 10, h / 2 - 4);
+        return;
+      }
+
+      const oldestTs = obdHistoryData[0].ts;
+      const latestTs = obdHistoryData[obdHistoryData.length - 1].ts;
+      const spanMs = Math.max(OBD_VIEW_WINDOW_MS, latestTs - oldestTs);
+      const maxStartTs = Math.max(oldestTs, latestTs - OBD_VIEW_WINDOW_MS);
+
+      const slider = document.getElementById('obd-time-slider');
+      const ratio = obdIsLive ? 1 : (slider ? parseInt(slider.value, 10) / 100 : 1);
+      const viewStartTs = obdIsLive
+        ? Math.max(oldestTs, latestTs - OBD_VIEW_WINDOW_MS)
+        : oldestTs + ratio * Math.max(0, maxStartTs - oldestTs);
+      const viewEndTs = viewStartTs + Math.min(OBD_VIEW_WINDOW_MS, spanMs);
+
+      const windowLabel = document.getElementById('obd-window-label');
+      if (windowLabel) {
+        const fmt = (t) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        windowLabel.innerText = obdIsLive ? `Temps réel (${fmt(viewEndTs)})` : `${fmt(viewStartTs)} – ${fmt(viewEndTs)}`;
+      }
+
+      ctx.save();
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '9px monospace';
+      const ticks = 4;
+      for (let i = 0; i <= ticks; i++) {
+        const frac = i / ticks;
+        const tx = padL + frac * plotW;
+        const tsTick = viewStartTs + frac * (viewEndTs - viewStartTs);
+        const label = new Date(tsTick).toLocaleTimeString('fr-FR', { minute: '2-digit', second: '2-digit' });
+        ctx.textAlign = i === 0 ? 'left' : (i === ticks ? 'right' : 'center');
+        ctx.fillText(label, tx, h - 5);
+      }
+      ctx.restore();
+
+      const visiblePts = obdHistoryData.filter(pt => pt.ts >= viewStartTs && pt.ts <= viewEndTs);
+      if (visiblePts.length === 0) return;
+
+      const tsToX = (ts) => {
+        const denom = Math.max(1, viewEndTs - viewStartTs);
+        return padL + ((ts - viewStartTs) / denom) * plotW;
+      };
+
+      const drawSeries = (key, color, lineWidth) => {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        const winSize = obdSmoothingEnabled ? 3 : 1;
+        visiblePts.forEach((pt, idx) => {
+          const x = visiblePts.length === 1 ? padL + plotW : tsToX(pt.ts);
+          let val = pt[key];
+          if (winSize > 1) {
+            const start = Math.max(0, idx - winSize + 1);
+            let sum = 0;
+            for (let k = start; k <= idx; k++) sum += visiblePts[k][key];
+            val = sum / (idx - start + 1);
+          }
+          const y = valToY(val);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      drawSeries('stft', '#38bdf8', 1.5);
+      drawSeries('ltft', '#c084fc', 1.5);
+
+      const latestTotal = visiblePts[visiblePts.length - 1].total;
+      const sumColor = latestTotal > 14 ? '#ef4444' : (latestTotal > 10 ? '#f59e0b' : '#10b981');
+      drawSeries('total', sumColor, 2.5);
+    }
+
+    function logObd(msg) {
+      const consoleEl = document.getElementById('obd-log-console');
+      if (!consoleEl) return;
+      const line = document.createElement('div');
+      line.innerText = `> ${msg}`;
+      consoleEl.appendChild(line);
+      consoleEl.scrollTop = consoleEl.scrollHeight;
+    }
+
+    function setObdStatus(statusText, badgeClass) {
+      const badge = document.getElementById('obd-status-badge');
+      if (badge) {
+        badge.innerText = statusText;
+        badge.className = `text-[10px] font-bold px-2.5 py-1 rounded-full border ${badgeClass}`;
+      }
+    }
+
+    async function connectBleGatt() {
+      const server = await obdDevice.gatt.connect();
+      const services = await server.getPrimaryServices();
+      obdRxChar = null;
+      obdTxChar = null;
+
+      for (const service of services) {
+        const chars = await service.getCharacteristics();
+        for (const char of chars) {
+          if (char.properties.notify || char.properties.indicate) obdRxChar = char;
+          if (char.properties.write || char.properties.writeWithoutResponse) obdTxChar = char;
+        }
+        if (obdRxChar && obdTxChar) break;
+      }
+
+      if (!obdRxChar || !obdTxChar) {
+        throw new Error("Caractéristiques BLE RX/TX introuvables sur ce dongle.");
+      }
+
+      await obdRxChar.startNotifications();
+      obdRxChar.addEventListener('characteristicvaluechanged', handleObdNotification);
+    }
+
+    async function toggleObdConnection() {
+      if (obdDevice && obdDevice.gatt.connected) {
+        disconnectObd(true);
+        return;
+      }
+      if (obdSocket) disconnectObdWifi(true);
+      if (obdSimInterval) toggleObdSimulation();
+
+      if (!navigator.bluetooth) {
+        showToast("Web Bluetooth non supporté sur ce navigateur. Utilisez Chrome/Edge.");
+        logObd("Erreur : API Web Bluetooth indisponible.");
+        return;
+      }
+
+      try {
+        obdManualDisconnect = false;
+        obdReconnectAttempts = 0;
+        logObd("Recherche d'un dongle ELM327 BLE...");
+        setObdStatus("Connexion...", "bg-amber-500/20 text-amber-300 border-amber-500/40");
+
+        obdDevice = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: [
+            '0000fff0-0000-1000-8000-00805f9b34fb',
+            '0000ffe0-0000-1000-8000-00805f9b34fb',
+            '000018f0-0000-1000-8000-00805f9b34fb',
+            '6e400001-b5a3-f393-e0a9-e50e24dcca9e',
+            'e7810a71-73ae-499d-8c15-faa9aef0c3f2'
+          ]
+        });
+
+        obdDevice.addEventListener('gattserverdisconnected', async () => {
+          stopObdPollingLoop();
+          settleActiveObdCommand('');
+          if (!obdManualDisconnect && obdDevice && obdReconnectAttempts < 3) {
+            obdReconnectAttempts++;
+            logObd(`Coupure détectée (ex: démarrage moteur). Reconnexion ${obdReconnectAttempts}/3...`);
+            setObdStatus(`Reconnexion ${obdReconnectAttempts}/3`, "bg-amber-500/20 text-amber-300 border-amber-500/40");
+            await new Promise(r => setTimeout(r, 1500));
+            try {
+              await connectBleGatt();
+              obdReconnectAttempts = 0;
+              setObdStatus("Connecté", "bg-emerald-500/20 text-emerald-300 border-emerald-500/40");
+              logObd("Reconnexion BLE réussie !");
+              await runElminitSequence();
+              startObdPollingLoop();
+              return;
+            } catch (reErr) {
+              logObd(`Tentative ${obdReconnectAttempts} échouée.`);
+            }
+          }
+          logObd("Dongle Bluetooth déconnecté.");
+          disconnectObd(true);
+        });
+
+        await connectBleGatt();
+        await requestScreenWakeLock();
+
+        setObdStatus("Connecté", "bg-emerald-500/20 text-emerald-300 border-emerald-500/40");
+        document.getElementById('btn-obd-connect').innerHTML = `<i class="fa-solid fa-link-slash"></i><span>Déconnecter</span>`;
+        logObd(`Connecté à : ${obdDevice.name || 'ELM327 BLE'}`);
+
+        await runElminitSequence();
+        startObdPollingLoop();
+
+      } catch (err) {
+        logObd(`Échec : ${err.message}`);
+        showToast("Impossible de se connecter au dongle ELM327.");
+        disconnectObd(true);
+      }
+    }
+
+    function disconnectObd(manual = true) {
+      obdManualDisconnect = manual;
+      stopObdPollingLoop();
+      settleActiveObdCommand('');
+      obdCommandQueue = [];
+      releaseScreenWakeLock();
+      if (obdDevice && obdDevice.gatt && obdDevice.gatt.connected) {
+        try { obdDevice.gatt.disconnect(); } catch (e) {}
+      }
+      if (manual) obdDevice = null;
+      obdTxChar = null;
+      obdRxChar = null;
+      setObdStatus("Déconnecté", "bg-slate-800 text-slate-400 border-slate-700");
+      const btn = document.getElementById('btn-obd-connect');
+      if (btn) btn.innerHTML = `<i class="fa-brands fa-bluetooth"></i><span>Connecter BLE</span>`;
+    }
+
+    function toggleObdWifiConnection() {
+      if (obdSocket) {
+        disconnectObdWifi(true);
+        return;
+      }
+      if (obdDevice && obdDevice.gatt.connected) disconnectObd(true);
+      if (obdSimInterval) toggleObdSimulation();
+
+      const urlInput = document.getElementById('obd-wifi-url');
+      const wsUrl = (urlInput ? urlInput.value.trim() : '') || 'ws://192.168.0.10:35000';
+
+      try {
+        obdManualDisconnect = false;
+        logObd(`Connexion Wi-Fi vers ${wsUrl}...`);
+        setObdStatus("Wi-Fi...", "bg-amber-500/20 text-amber-300 border-amber-500/40");
+        obdSocket = new WebSocket(wsUrl);
+
+        obdSocket.onopen = async () => {
+          await requestScreenWakeLock();
+          setObdStatus("Connecté Wi-Fi", "bg-emerald-500/20 text-emerald-300 border-emerald-500/40");
+          const btn = document.getElementById('btn-obd-wifi');
+          if (btn) btn.innerHTML = `<i class="fa-solid fa-link-slash"></i><span>Couper</span>`;
+          logObd(`Connecté en Wi-Fi à ${wsUrl}`);
+
+          await runElminitSequence();
+          startObdPollingLoop();
+        };
+
+        obdSocket.onmessage = (event) => {
+          const chunk = String(event.data || '');
+          parseObdResponseChunk(chunk);
+        };
+
+        obdSocket.onerror = () => {
+          logObd("Erreur WebSocket Wi-Fi (TCP brut bloqué par le navigateur ou IP inaccessible).");
+          showToast("Impossible de joindre le dongle Wi-Fi.");
+          disconnectObdWifi(true);
+        };
+
+        obdSocket.onclose = () => {
+          logObd("Connexion Wi-Fi fermée.");
+          disconnectObdWifi(true);
+        };
+      } catch (e) {
+        logObd(`Erreur Wi-Fi : ${e.message}`);
+        disconnectObdWifi(true);
+      }
+    }
+
+    function disconnectObdWifi(manual = true) {
+      obdManualDisconnect = manual;
+      stopObdPollingLoop();
+      settleActiveObdCommand('');
+      obdCommandQueue = [];
+      releaseScreenWakeLock();
+      if (obdSocket) {
+        try { obdSocket.close(); } catch (e) {}
+        obdSocket = null;
+      }
+      setObdStatus("Déconnecté", "bg-slate-800 text-slate-400 border-slate-700");
+      const btn = document.getElementById('btn-obd-wifi');
+      if (btn) btn.innerHTML = `<i class="fa-solid fa-wifi"></i><span>Connecter</span>`;
+    }
+
+    function parseObdResponseChunk(chunk) {
+      obdRxBuffer += chunk.replace(/\r/g, '\n');
+      if (obdActiveCommand) {
+        obdActiveCommand.buffer += chunk;
+      }
+      if (obdRxBuffer.includes('>')) {
+        const parts = obdRxBuffer.split('>');
+        obdRxBuffer = parts.pop() || '';
+        const completeFrame = parts.join(' ');
+        const clean = completeFrame.replace(/\s+/g, '').toUpperCase();
+
+        if (clean.includes('NODATA') || clean.includes('UNABLETOCONNECT') || clean.includes('ERROR')) {
+          logObd(`ECU réponse : ${clean}`);
+        }
+
+        const stftMatch = clean.match(/410[68]([0-9A-F]{2})/);
+        if (stftMatch) {
+          const a = parseInt(stftMatch[1], 16);
+          currentStft = ((a - 128) * 100) / 128;
+          updateObdUI(currentStft, currentLtft);
+        }
+
+        const ltftMatch = clean.match(/410[79]([0-9A-F]{2})/);
+        if (ltftMatch) {
+          const a = parseInt(ltftMatch[1], 16);
+          currentLtft = ((a - 128) * 100) / 128;
+          updateObdUI(currentStft, currentLtft);
+        }
+
+        const coolantMatch = clean.match(/4105([0-9A-F]{2})/);
+        if (coolantMatch) {
+          currentCoolant = parseInt(coolantMatch[1], 16) - 40;
+          updateObdBonusUI();
+        }
+
+        const rpmMatch = clean.match(/410C([0-9A-F]{4})/);
+        if (rpmMatch) {
+          const raw = parseInt(rpmMatch[1], 16);
+          currentRpm = raw / 4;
+          updateObdBonusUI();
+        }
+
+        const voltMatch = completeFrame.match(/([0-9]{1,2}\.[0-9]{1,2})\s*V/i);
+        if (voltMatch) {
+          currentVoltage = `${voltMatch[1]} V`;
+          updateObdBonusUI();
+        }
+
+        settleActiveObdCommand(completeFrame);
+      }
+    }
+
+    function handleObdNotification(event) {
+      const decoder = new TextDecoder('utf-8');
+      const chunk = decoder.decode(event.target.value);
+      parseObdResponseChunk(chunk);
+    }
+
+    function toggleObdSimulation() {
+      const btn = document.getElementById('btn-obd-sim');
+      if (obdSimInterval) {
+        clearInterval(obdSimInterval);
+        obdSimInterval = null;
+        releaseScreenWakeLock();
+        if (btn) btn.innerHTML = `<i class="fa-solid fa-play text-emerald-400"></i><span>Mode Test / Démo</span>`;
+        setObdStatus("Déconnecté", "bg-slate-800 text-slate-400 border-slate-700");
+        logObd("Simulation arrêtée.");
+        return;
+      }
+
+      if (obdDevice && obdDevice.gatt.connected) disconnectObd(true);
+      if (obdSocket) disconnectObdWifi(true);
+
+      requestScreenWakeLock();
+      if (btn) btn.innerHTML = `<i class="fa-solid fa-stop text-red-400"></i><span>Arrêter Démo</span>`;
+      setObdStatus("Mode Démo", "bg-purple-500/20 text-purple-300 border-purple-500/40");
+      logObd("Démarrage de la simulation STFT / LTFT...");
+
+      let baseLtft = 9.0;
+      let simTemp = 62;
+      obdSimInterval = setInterval(() => {
+        baseLtft = Math.max(6, Math.min(15, baseLtft + (Math.random() - 0.45) * 1.1));
+        const simStft = (Math.random() - 0.45) * 6;
+        simTemp = Math.min(92, simTemp + (Math.random() > 0.6 ? 1 : 0));
+        currentStft = simStft;
+        currentLtft = baseLtft;
+        currentCoolant = simTemp;
+        currentRpm = 800 + Math.random() * 1400;
+        currentVoltage = `${(13.8 + Math.random() * 0.5).toFixed(1)} V`;
+        updateObdBonusUI();
+        updateObdUI(currentStft, currentLtft);
+      }, 1000);
+    }
+
+    function updateObdUI(stft, ltft) {
+      const stftEl = document.getElementById('obd-stft-val');
+      const ltftEl = document.getElementById('obd-ltft-val');
+      const totalEl = document.getElementById('obd-total-trim');
+      const boxEl = document.getElementById('obd-analysis-box');
+      const pillEl = document.getElementById('obd-trim-alert-pill');
+
+      stftEl.innerHTML = `${stft >= 0 ? '+' : ''}${stft.toFixed(1)} <span class="text-sm font-normal text-slate-400">%</span>`;
+      ltftEl.innerHTML = `${ltft >= 0 ? '+' : ''}${ltft.toFixed(1)} <span class="text-sm font-normal text-slate-400">%</span>`;
+
+      const updateBar = (barId, val) => {
+        const bar = document.getElementById(barId);
+        if (!bar) return;
+        const clamped = Math.max(-25, Math.min(25, val));
+        const widthPct = (Math.abs(clamped) / 25) * 50;
+        bar.style.width = `${widthPct}%`;
+        bar.style.marginLeft = clamped >= 0 ? '50%' : `${50 - widthPct}%`;
+        if (Math.abs(clamped) > 14) bar.className = 'h-full bg-red-500 transition-all duration-300';
+        else if (Math.abs(clamped) > 10) bar.className = 'h-full bg-amber-500 transition-all duration-300';
+        else bar.className = 'h-full bg-emerald-500 transition-all duration-300';
+      };
+
+      updateBar('obd-stft-bar', stft);
+      updateBar('obd-ltft-bar', ltft);
+
+      const total = stft + ltft;
+      totalEl.innerText = `${total >= 0 ? '+' : ''}${total.toFixed(1)} %`;
+
+      const nowMs = Date.now();
+      const timeStr = new Date(nowMs).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      obdHistoryData.push({ ts: nowMs, timeStr, stft, ltft, total });
+      const cutoffTs = nowMs - OBD_HISTORY_DURATION_MS;
+      while (obdHistoryData.length > 0 && obdHistoryData[0].ts < cutoffTs) {
+        obdHistoryData.shift();
+      }
+      drawObdHistoryChart();
+
+      const textEl = document.getElementById('obd-analysis-text');
+      const iconEl = document.getElementById('obd-analysis-icon');
+
+      if (total > 14) {
+        boxEl.className = "bg-red-950/50 rounded-2xl p-4 border border-red-500/80 space-y-2 transition-colors duration-300";
+        iconEl.className = "fa-solid fa-skull-crossbones text-red-400 animate-pulse";
+        totalEl.className = "text-xs font-black text-red-400";
+        if (pillEl) {
+          pillEl.classList.remove('hidden');
+          pillEl.innerText = "WARNING > 14%";
+          pillEl.className = "text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-red-500/30 text-red-200 border border-red-500 animate-pulse";
+        }
+        textEl.innerText = `WARNING CRITIQUE (${total.toFixed(1)}%) : Le cumul STFT + LTFT dépasse 14% ! Mélange trop pauvre en éthanol pour votre moteur. Ajoutez du SP95/98 rapidement pour éviter le voyant moteur (P0171).`;
+
+        if (lastObdWarningState !== 'warning') {
+          obdCount14++;
+          obdExceedLog.unshift({ ts: nowMs, timeStr, level: 14, stft, ltft, total });
+          renderObdExceedLog();
+          triggerObdCriticalAlertFeedback();
+          showToast(`🚨 WARNING OBD : STFT + LTFT = +${total.toFixed(1)}% (> 14%) !`);
+          lastObdWarningState = 'warning';
+        }
+      } else if (total > 10) {
+        boxEl.className = "bg-amber-950/40 rounded-2xl p-4 border border-amber-500/70 space-y-2 transition-colors duration-300";
+        iconEl.className = "fa-solid fa-triangle-exclamation text-amber-400";
+        totalEl.className = "text-xs font-black text-amber-400";
+        if (pillEl) {
+          pillEl.classList.remove('hidden');
+          pillEl.innerText = "AVERTISSEMENT > 10%";
+          pillEl.className = "text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/50";
+        }
+        textEl.innerText = `AVERTISSEMENT (${total.toFixed(1)}%) : Le cumul STFT + LTFT dépasse 10%. L'enrichissement approche de la limite haute recommandée sans boîtier. Surveillez l'évolution.`;
+
+        if (lastObdWarningState === 'normal') {
+          obdCount10++;
+          obdExceedLog.unshift({ ts: nowMs, timeStr, level: 10, stft, ltft, total });
+          renderObdExceedLog();
+          showToast(`⚠️ Avertissement OBD : STFT + LTFT = +${total.toFixed(1)}% (> 10%)`);
+          lastObdWarningState = 'avertissement';
+        }
+      } else {
+        boxEl.className = "bg-slate-800/90 rounded-2xl p-4 border border-slate-700/70 space-y-2 transition-colors duration-300";
+        iconEl.className = "fa-solid fa-circle-check text-emerald-400";
+        totalEl.className = "text-xs font-bold text-emerald-400";
+        if (pillEl) {
+          pillEl.classList.remove('hidden');
+          pillEl.innerText = "NORMAL ≤ 10%";
+          pillEl.className = "text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+        }
+        textEl.innerText = "Richesse optimale ! Le cumul STFT + LTFT reste inférieur ou égal à +10%, dans la plage idéale de fonctionnement.";
+        lastObdWarningState = 'normal';
+      }
+    }
+
+    // =========================================================================
+    // 9. UTILITAIRES INTERFACE (NOTIFICATIONS TOAST & SÉCURITÉ XSS)
+    // =========================================================================
+    function showToast(message) {
+      const toast = document.getElementById('toast-msg');
+      const textEl = document.getElementById('toast-text');
+      if (!toast || !textEl) return;
+
+      textEl.innerText = message;
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      toast.classList.add('opacity-100');
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0', 'pointer-events-none');
+      }, 3000);
+    }
+
     function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
       return String(str)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
